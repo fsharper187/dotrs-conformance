@@ -4,13 +4,50 @@
 
 ## 検証対象とアーキテクチャ
 
-`.NET 11` の実行結果・仕様を正（オラクル）とし、`dotrs`（`#![no_std]` + `alloc` / 外部クレート依存ゼロ）の同名機能が以下の全 3 環境で同一の振る舞いとなることを検証します。
+`.NET 11` の実行結果・仕様を正（Original）とし、`dotrs`（`#![no_std]` + `alloc` / 外部クレート依存ゼロ）の同名機能が以下の全 3 環境で同一の振る舞いとなることを、標準入出力パイプ専有・オンメモリ 16 並列バイナリ RPC 基盤で一括検証します。
 
-* **Windows**（Win32 API 直結）
-* **Linux (`glibc`)**（WSL Debian）
-* **Linux (`musl`)**（WSL Alpine）
+* **Original（正）:** `.NET 11` (`net11.0`) バイナリ API サーバー
+* **Windows（比較 1）:** Win32 API 直結 (`x86_64-pc-windows-msvc`)
+* **Linux `glibc`（比較 2）:** WSL `dotrs-debian` (`x86_64-unknown-linux-gnu`)
+* **Linux `musl`（比較 3）:** WSL `dotrs-alpine` (`x86_64-unknown-linux-musl`)
 
 （※テストケースは [dotrs-doc](https://github.com/fsharper187/dotrs-doc) の公開 API リファレンスおよび意図的な Rust 向け仕様差分定義に基づいて構築します。）
+
+## ディレクトリ構成
+
+```text
+dotrs-conformance/
+├── .cargo/
+│   └── config.toml          # cargo conformance エイリアス・警告ゼロ設定
+├── .vscode/
+│   └── settings.json        # rust-analyzer.linkedProjects 設定
+├── results/                 # テスト完了後に一括生成されるレポート出力先
+└── src/
+    ├── csharp/              # 【正】.NET 11 (net11.0) バイナリ RPC サーバー
+    ├── dotrs-shared/        # バイナリ RPC プロトコル定義・3 環境共通サーバー基盤
+    ├── dotrs-win/           # 【比較 1】Windows 用サーバーバイナリ
+    ├── dotrs-glibc/         # 【比較 2】WSL dotrs-debian (glibc) 用サーバーバイナリ
+    ├── dotrs-musl/          # 【比較 3】WSL dotrs-alpine (musl) 用サーバーバイナリ
+    └── runner/              # 【司令塔】dotrs 製 16 並列テスト実行ランナー
+```
+
+## 実行方法と CLI オプション
+
+リポジトリルートで以下のコマンドを実行すると、4 環境のサーバーを事前ビルドして常駐起動し、全適合テストを実行後にレポートを一括出力します。
+
+```cmd
+cargo conformance
+```
+
+主な CLI オプション:
+
+| オプション | 既定値 | 説明 |
+| :--- | :--- | :--- |
+| `--jobs <N>`, `-j <N>` | `16` | 同時並列テスト実行数を指定します |
+| `--output <PATH>`, `-o <PATH>` | `results/conformance-report.md` | 完了後に書き出すレポートファイルパスを指定します |
+| `--filter <TEXT>`, `-f <TEXT>` | なし（全件実行） | 名前空間または API 名の部分一致で実行対象を絞り込みます |
+| `--skip-build` | オフ | 4 サーバーの事前ビルドを省略し、既存バイナリで即時実行します |
+| `--help`, `-h` | — | コマンドラインヘルプを表示します |
 
 ## 関連リポジトリ
 

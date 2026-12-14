@@ -1,0 +1,27 @@
+[package]
+name = "dotrs-conformance-shared"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+test = false
+doctest = false
+
+[features]
+default = ["server"]
+server = [
+    "dotrs/standalone-runtime",
+    "dotrs/fs",
+    "dotrs/fs-watch",
+    "dotrs/process",
+    "dotrs/json",
+    "dotrs/encoding",
+    "dotrs/regex",
+    "dotrs/crypto",
+    "dotrs/net",
+    "dotrs/tls",
+    "dotrs/ws",
+]
+
+[dependencies]
+dotrs = { path = "../../../dotrs/crates/dotrs", default-features = false }

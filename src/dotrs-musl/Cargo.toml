@@ -1,0 +1,25 @@
+[package]
+name = "dotrs-conformance-musl"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "dotrs-conformance-musl"
+path = "src/main.rs"
+test = false
+
+[profile.dev]
+panic = "abort"
+debug = false
+
+[profile.release]
+panic = "abort"
+debug = false
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = "symbols"
+
+[dependencies]
+dotrs = { path = "../../../dotrs/crates/dotrs" }
+dotrs-conformance-shared = { path = "../dotrs-shared" }

@@ -10,5 +10,13 @@
     "editor.defaultFormatter": "rust-lang.rust-analyzer"
   },
   // #![no_std] バイナリに対して標準テスト用の std チェックを走らせない
-  "rust-analyzer.check.allTargets": false
+  "rust-analyzer.check.allTargets": false,
+  // src 配下の各独立クレートを rust-analyzer へ明示登録
+  "rust-analyzer.linkedProjects": [
+    "./src/dotrs-shared/Cargo.toml",
+    "./src/dotrs-win/Cargo.toml",
+    "./src/dotrs-glibc/Cargo.toml",
+    "./src/dotrs-musl/Cargo.toml",
+    "./src/runner/Cargo.toml"
+  ]
 }
