@@ -1,4 +1,11 @@
+mod part1;
+mod part2;
+mod verifiers;
+
 use crate::engine::SuiteRegistry;
 
-/// フェーズ 2 ユニット `conf-01` テストスイート登録スタブ。
-pub fn register(_reg: &mut SuiteRegistry) {}
+/// フェーズ 2 ユニット `conf-01`（`runtime` ＆ `System` 基盤・識別子・乱数・変換）の適合テスト群を登録します。
+pub fn register(reg: &mut SuiteRegistry) {
+    part1::register(reg);
+    part2::register(reg);
+}

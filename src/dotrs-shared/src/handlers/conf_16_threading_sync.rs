@@ -1,4 +1,10 @@
 use crate::server::HandlerRegistry;
 
-/// フェーズ 2 ユニット `conf-16` ハンドラ登録スタブ。
-pub fn register(_reg: &mut HandlerRegistry) {}
+mod part1;
+mod part2;
+
+/// フェーズ 2 ユニット `conf-16`（`System.Threading` 前半：スレッド・同期プリミティブ）のハンドラ群を登録します。
+pub fn register(reg: &mut HandlerRegistry) {
+    part1::register(reg);
+    part2::register(reg);
+}
