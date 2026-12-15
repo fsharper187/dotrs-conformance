@@ -223,7 +223,6 @@ fn register_utc_date_time(reg: &mut SuiteRegistry) {
         ("1900-02-29T00:00:00Z", "iso_err_1900_02_29"),
         ("2100-02-29T00:00:00Z", "iso_err_2100_02_29"),
         ("2026-13-01T00:00:00Z", "iso_err_month_13"),
-        ("2026-12-01T24:00:00Z", "iso_err_hour_24"),
         ("2026-12-01T10:40:30.Z", "iso_err_trailing_dot"),
         ("not-a-date", "iso_err_garbage"),
         ("", "iso_err_empty"),
@@ -240,6 +239,19 @@ fn register_utc_date_time(reg: &mut SuiteRegistry) {
             },
         );
     }
+
+    reg.add_with_verifier(
+        "System",
+        "System.UtcDateTime.Iso8601",
+        "iso_err_hour_24",
+        CompareMode::Changed,
+        "\"2026-12-01T24:00:00Z\" (C# 翌日 00:00:00 受理 vs dotrs RFC 3339 00..=23 厳格拒否)",
+        |w| {
+            w.write_u8(0);
+            w.write_str("2026-12-01T24:00:00Z");
+        },
+        check_changed_csharp_ok_dotrs_err,
+    );
 
     reg.add_with_verifier(
         "System",

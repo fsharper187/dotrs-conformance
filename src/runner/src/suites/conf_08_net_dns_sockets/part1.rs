@@ -326,7 +326,6 @@ pub fn register(reg: &mut SuiteRegistry) {
         ("empty", ""),
         ("octet_256", "256.0.0.1"),
         ("alpha", "not-an-ip"),
-        ("short", "1.2.3"),
         ("double_colons", "1::2::3"),
     ] {
         reg.add(
@@ -338,6 +337,16 @@ pub fn register(reg: &mut SuiteRegistry) {
             |w| w.write_str(bad_ip),
         );
     }
+
+    reg.add_with_verifier(
+        NS_NET,
+        "System.Net.IpAddresses.ParseIpAndInspect",
+        "ip_error_short",
+        CompareMode::Changed,
+        "text=\"1.2.3\" (.NET 省略表記 1.2.0.3 受理 vs dotrs 4オクテット厳格拒否)",
+        |w| w.write_str("1.2.3"),
+        verifiers::verify_ip_short_rejected,
+    );
 
     for (name, text) in [
         ("v4_8080", "127.0.0.1:8080"),
@@ -359,10 +368,7 @@ pub fn register(reg: &mut SuiteRegistry) {
 
     for (name, bad_sa) in [
         ("empty", ""),
-        ("no_port", "127.0.0.1"),
         ("port_overflow", "127.0.0.1:65536"),
-        ("unbracketed_v6", "::1:8080"),
-        ("v6_no_port", "[::1]"),
         ("bad_host", "invalid:80"),
     ] {
         reg.add(
@@ -372,6 +378,34 @@ pub fn register(reg: &mut SuiteRegistry) {
             CompareMode::Error,
             format!("text=\"{bad_sa}\""),
             |w| w.write_str(bad_sa),
+        );
+    }
+
+    for (name, text, desc) in [
+        (
+            "no_port",
+            "127.0.0.1",
+            "text=\"127.0.0.1\" (.NET ポート0補完 vs dotrs :port 明示必須)",
+        ),
+        (
+            "unbracketed_v6",
+            "::1:8080",
+            "text=\"::1:8080\" (.NET ポート0解釈 vs dotrs [addr]:port 必須)",
+        ),
+        (
+            "v6_no_port",
+            "[::1]",
+            "text=\"[::1]\" (.NET ポート0補完 vs dotrs :port 明示必須)",
+        ),
+    ] {
+        reg.add_with_verifier(
+            NS_NET,
+            "System.Net.IpAddresses.ParseSocketAddr",
+            format!("sa_error_{name}"),
+            CompareMode::Changed,
+            desc,
+            |w| w.write_str(text),
+            verifiers::verify_socket_addr_strict_rejected,
         );
     }
 

@@ -254,6 +254,38 @@ pub(super) fn verify_ip_v4_mapped_canonical(resp: &FourEnvResponses) -> Result<(
     Ok(())
 }
 
+pub(super) fn verify_ip_short_rejected(resp: &FourEnvResponses) -> Result<(), String> {
+    let orig = get_orig(resp)?;
+    let o = expect_ok("csharp", orig)?;
+    let mut r = PayloadReader::new(&o.payload);
+    let _ = r.read_bool()?;
+    let _ = r.read_bool()?;
+    let _ = r.read_bool()?;
+    let _ = r.read_bool()?;
+    let canon = r.read_str()?;
+    let _ = r.read_bytes()?;
+    r.ensure_exhausted()?;
+    if canon != "1.2.0.3" {
+        return Err(format!("[csharp] 省略 IPv4 正規化不一致: {canon}"));
+    }
+    ensure_dotrs_3env_err_contains(resp, "invalid IP address syntax")
+}
+
+pub(super) fn verify_socket_addr_strict_rejected(resp: &FourEnvResponses) -> Result<(), String> {
+    let orig = get_orig(resp)?;
+    let o = expect_ok("csharp", orig)?;
+    let mut r = PayloadReader::new(&o.payload);
+    let _ = r.read_str()?;
+    let port = r.read_u16()?;
+    let _ = r.read_bool()?;
+    let _ = r.read_str()?;
+    r.ensure_exhausted()?;
+    if port != 0 {
+        return Err(format!("[csharp] 既定ポート不一致: {port}"));
+    }
+    ensure_dotrs_3env_err_contains(resp, "invalid socket address syntax")
+}
+
 pub(super) fn verify_dotrs_bool_true(resp: &FourEnvResponses) -> Result<(), String> {
     let out = ensure_dotrs_3env_ok_same(resp)?;
     let mut r = PayloadReader::new(&out.payload);

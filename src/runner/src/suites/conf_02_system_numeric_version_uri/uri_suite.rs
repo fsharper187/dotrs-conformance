@@ -18,6 +18,7 @@ pub fn register(reg: &mut SuiteRegistry) {
         ("userinfo_present", "https://alice:secret@example.com/repo"),
         ("ws_explicit_port", "ws://localhost:9000/stream"),
         ("file_local", "file:///tmp/sample.txt"),
+        ("port_empty", "http://example.com:/"),
     ] {
         reg.add(
             NS,
@@ -59,7 +60,6 @@ pub fn register(reg: &mut SuiteRegistry) {
         ("unclosed_ipv6", "http://[::1/path"),
         ("port_out_of_range", "http://example.com:65536/"),
         ("port_non_digit", "http://example.com:abc/"),
-        ("port_empty", "http://example.com:/"),
     ] {
         reg.add(
             NS,
