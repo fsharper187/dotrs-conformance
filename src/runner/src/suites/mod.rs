@@ -19,6 +19,11 @@ pub mod conf_16_threading_sync;
 pub mod conf_17_threading_async_channels;
 pub mod conf_18_math_transcendental;
 pub mod conf_19_system_numerics;
+pub mod conf_20_xml_core;
+pub mod conf_21_xml_xdoc_encoding_security;
+pub mod conf_22_compression_streams_http;
+pub mod conf_23_compression_zstd_dict;
+pub mod conf_24_compression_archives_security;
 pub mod meta;
 
 /// 全適合テストスイートを登録します。
@@ -43,4 +48,9 @@ pub fn register_all(reg: &mut SuiteRegistry) {
     conf_17_threading_async_channels::register(reg);
     conf_18_math_transcendental::register(reg);
     conf_19_system_numerics::register(reg);
+    conf_20_xml_core::register(reg);
+    conf_21_xml_xdoc_encoding_security::register(reg);
+    conf_22_compression_streams_http::register(reg);
+    conf_23_compression_zstd_dict::register(reg);
+    conf_24_compression_archives_security::register(reg);
 }

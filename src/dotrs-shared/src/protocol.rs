@@ -358,7 +358,7 @@ impl PayloadWriter {
     }
 
     /// `Option<T>` を書き込みます。
-    pub fn write_option<T, F>(&mut self, opt: Option<&T>, write_some: F)
+    pub fn write_option<T: ?Sized, F>(&mut self, opt: Option<&T>, write_some: F)
     where
         F: FnOnce(&mut Self, &T),
     {
@@ -421,7 +421,7 @@ pub fn build_request_frame(req_id: u32, api_id: &str, args: &[u8]) -> Result<Vec
     let body_len_u32 =
         u32::try_from(body_len).map_err(|_| String::from("BodyLen が u32 を超過しました"))?;
 
-    let mut frame = Vec::with_capacity(4 + body_len);
+    let mut frame = Vec::with_capacity(4usize.saturating_add(body_len));
     frame.extend_from_slice(&body_len_u32.to_le_bytes());
     frame.extend_from_slice(&req_id.to_le_bytes());
     frame.extend_from_slice(&api_len.to_le_bytes());
@@ -444,7 +444,7 @@ pub fn build_response_frame(req_id: u32, outcome: &RpcOutcome) -> Result<Vec<u8>
     let body_len_u32 =
         u32::try_from(body_len).map_err(|_| String::from("BodyLen が u32 を超過しました"))?;
 
-    let mut frame = Vec::with_capacity(4 + body_len);
+    let mut frame = Vec::with_capacity(4usize.saturating_add(body_len));
     frame.extend_from_slice(&body_len_u32.to_le_bytes());
     frame.extend_from_slice(&req_id.to_le_bytes());
     frame.push(outcome.status as u8);
@@ -513,7 +513,7 @@ pub fn read_frame_body<R: Read>(reader: &mut R) -> IoResult<Option<Vec<u8>>> {
                         "read が要求サイズを超えるバイト数を返しました",
                     ));
                 }
-                read_len += n;
+                read_len = read_len.saturating_add(n);
             }
             Err(err) if err.kind() == IoErrorKind::Interrupted => continue,
             Err(err) => return Err(err),
@@ -552,7 +552,7 @@ pub fn read_frame_body<R: Read>(reader: &mut R) -> IoResult<Option<Vec<u8>>> {
                         "read が要求サイズを超えるバイト数を返しました",
                     ));
                 }
-                total += n;
+                total = total.saturating_add(n);
             }
             Err(err) if err.kind() == IoErrorKind::Interrupted => continue,
             Err(err) => return Err(err),
@@ -586,7 +586,7 @@ pub fn write_frame_all<W: Write>(writer: &mut W, frame: &[u8]) -> IoResult<()> {
                         "write が残り長を超えるバイト数を返しました",
                     ));
                 }
-                written += n;
+                written = written.saturating_add(n);
             }
             Err(err) if err.kind() == IoErrorKind::Interrupted => continue,
             Err(err) => return Err(err),

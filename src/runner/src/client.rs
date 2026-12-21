@@ -109,7 +109,7 @@ pub struct PendingCall<'a> {
 impl<'a> PendingCall<'a> {
     /// 応答フレームが到着するまで待機して結果を返します。
     pub fn wait(self) -> Result<RpcOutcome, String> {
-        let res = self.slot.wait_timeout(30_000);
+        let res = self.slot.wait_timeout(60_000);
         if res.is_err() {
             let mut map = self.client.shared.pending.lock();
             let _ = map.remove(&self.req_id);
@@ -277,6 +277,11 @@ impl RpcClient {
             req_id,
             slot,
         })
+    }
+
+    /// リクエストフレームを同期送信し、応答が到着するまで待機します。
+    pub fn call(&self, api_id: &str, args: &[u8]) -> Result<RpcOutcome, String> {
+        self.begin_call(api_id, args)?.wait()
     }
 
     /// `stdin` を閉じて子プロセスとスレッド群を安全に終了・回収します。

@@ -1,14 +1,18 @@
-use alloc::format;
+mod eval;
+
+pub use self::eval::expect_expected_error;
+
 use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::sync::atomic::{AtomicUsize, Ordering};
 use dotrs::System::Diagnostics::Stopwatch;
 use dotrs::System::Threading::{Mutex, ThreadHandle, spawn_thread};
-use dotrs_conformance_shared::{PayloadWriter, RpcOutcome, RpcStatus};
+use dotrs_conformance_shared::PayloadWriter;
 
+use self::eval::run_single_case;
 use crate::client::{FourEnvResponses, ServerPool};
-use crate::ulp::{PayloadLayout, UlpCategory, UlpMeasurement, UlpSpec, evaluate_ulp_case};
+use crate::ulp::{PayloadLayout, UlpCategory, UlpMeasurement, UlpSpec};
 
 /// 適合テストの比較モードです。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -17,7 +21,7 @@ pub enum CompareMode {
     Exact,
     /// Original と dotrs 3 環境すべてが想定内エラー（Status = 1 ExpectedError）
     Error,
-    /// `design-and-differences.md` に基づく意図的仕様差分（カスタム検証または dotrs 3 環境一致＋Original 正常/想定内応答）
+    /// 設計仕様に基づく意図的仕様差分（カスタム検証または dotrs 3 環境一致＋Original 正常/想定内応答）
     Changed,
     /// `dotrs` 独自拡張 API（dotrs 3 環境のみで実行・3 環境一致検証）
     DotrsOnly,
@@ -56,6 +60,44 @@ impl CompareMode {
 /// カスタム検証関数型です。
 pub type VerifyFn = fn(&FourEnvResponses) -> Result<(), String>;
 
+/// 双方向クロス生成の決定論モードです。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ProduceDeterminism {
+    /// dotrs 3 環境の生成バイト列が 1 ビット完全一致
+    ByteIdentical,
+    /// dotrs-glibc == dotrs-musl が 1 ビット一致、dotrs-win との差分は PKWARE Host OS ID (0x00 vs 0x03) のみ
+    ZipHostOsDiffOnly,
+}
+
+/// テストケースの呼び出しプランです。
+#[derive(Clone)]
+pub enum CallPlan {
+    /// 単発呼び出し（Direct）
+    Direct { args: Vec<u8> },
+    /// ① .NET 11 生成 → ② 4 環境並列消費
+    CrossOriginalToDotrs {
+        produce_api_id: &'static str,
+        produce_args: Vec<u8>,
+        consume_prefix_args: Vec<u8>,
+        expected_payload: Option<Vec<u8>>,
+    },
+    /// ① dotrs 3 環境生成（決定論一致確認） → ② 4 環境並列消費
+    CrossDotrsToOriginal {
+        produce_api_id: &'static str,
+        produce_args: Vec<u8>,
+        consume_prefix_args: Vec<u8>,
+        determinism: ProduceDeterminism,
+        expected_payload: Option<Vec<u8>>,
+    },
+    /// ① dotrs 3 環境で辞書学習 → ② .NET 11 で辞書圧縮 → ③ 4 環境並列で辞書解凍
+    CrossThreeStageDict {
+        train_args: Vec<u8>,
+        quality: i32,
+        target_raw: Vec<u8>,
+        expected_payload: Vec<u8>,
+    },
+}
+
 /// 単一の適合テストケース定義です。
 #[derive(Clone)]
 pub struct TestCase {
@@ -64,7 +106,7 @@ pub struct TestCase {
     pub case_name: String,
     pub mode: CompareMode,
     pub input_summary: String,
-    pub args: Vec<u8>,
+    pub plan: CallPlan,
     pub verifier: Option<VerifyFn>,
     pub ulp_spec: Option<UlpSpec>,
 }
@@ -98,7 +140,7 @@ impl SuiteRegistry {
             case_name: case_name.into(),
             mode,
             input_summary: input_summary.into(),
-            args: w.into_vec(),
+            plan: CallPlan::Direct { args: w.into_vec() },
             verifier: None,
             ulp_spec: None,
         });
@@ -123,7 +165,7 @@ impl SuiteRegistry {
             case_name: case_name.into(),
             mode,
             input_summary: input_summary.into(),
-            args: w.into_vec(),
+            plan: CallPlan::Direct { args: w.into_vec() },
             verifier: Some(verifier),
             ulp_spec: None,
         });
@@ -147,7 +189,7 @@ impl SuiteRegistry {
             case_name: case_name.into(),
             mode: CompareMode::Ulp,
             input_summary: input_summary.into(),
-            args: w.into_vec(),
+            plan: CallPlan::Direct { args: w.into_vec() },
             verifier: None,
             ulp_spec: Some(spec),
         });
@@ -176,7 +218,7 @@ impl SuiteRegistry {
             case_name: case_name.into(),
             mode,
             input_summary: input_summary.into(),
-            args: w.into_vec(),
+            plan: CallPlan::Direct { args: w.into_vec() },
             verifier: None,
             ulp_spec: Some(UlpSpec {
                 category,
@@ -185,6 +227,161 @@ impl SuiteRegistry {
                 allow_zero_cancel: false,
             }),
         });
+    }
+
+    /// 双方向クロス検証（.NET 11 生成 → 4 環境消費）を追加します。
+    pub fn add_cross_orig_to_dotrs(
+        &mut self,
+        namespace: &'static str,
+        consume_api_id: &'static str,
+        case_name: impl Into<String>,
+        mode: CompareMode,
+        input_summary: impl Into<String>,
+        produce_api_id: &'static str,
+        build_produce: impl FnOnce(&mut PayloadWriter),
+        build_prefix: impl FnOnce(&mut PayloadWriter),
+        expected_payload: Option<Vec<u8>>,
+        verifier: Option<VerifyFn>,
+    ) {
+        let mut wp = PayloadWriter::new();
+        build_produce(&mut wp);
+        let mut wc = PayloadWriter::new();
+        build_prefix(&mut wc);
+        self.cases.push(TestCase {
+            namespace,
+            api_id: consume_api_id,
+            case_name: case_name.into(),
+            mode,
+            input_summary: input_summary.into(),
+            plan: CallPlan::CrossOriginalToDotrs {
+                produce_api_id,
+                produce_args: wp.into_vec(),
+                consume_prefix_args: wc.into_vec(),
+                expected_payload,
+            },
+            verifier,
+            ulp_spec: None,
+        });
+    }
+
+    /// 双方向クロス検証（dotrs 3 環境生成 → 4 環境消費）を追加します。
+    pub fn add_cross_dotrs_to_orig(
+        &mut self,
+        namespace: &'static str,
+        consume_api_id: &'static str,
+        case_name: impl Into<String>,
+        mode: CompareMode,
+        input_summary: impl Into<String>,
+        produce_api_id: &'static str,
+        build_produce: impl FnOnce(&mut PayloadWriter),
+        build_prefix: impl FnOnce(&mut PayloadWriter),
+        determinism: ProduceDeterminism,
+        expected_payload: Option<Vec<u8>>,
+        verifier: Option<VerifyFn>,
+    ) {
+        let mut wp = PayloadWriter::new();
+        build_produce(&mut wp);
+        let mut wc = PayloadWriter::new();
+        build_prefix(&mut wc);
+        self.cases.push(TestCase {
+            namespace,
+            api_id: consume_api_id,
+            case_name: case_name.into(),
+            mode,
+            input_summary: input_summary.into(),
+            plan: CallPlan::CrossDotrsToOriginal {
+                produce_api_id,
+                produce_args: wp.into_vec(),
+                consume_prefix_args: wc.into_vec(),
+                determinism,
+                expected_payload,
+            },
+            verifier,
+            ulp_spec: None,
+        });
+    }
+
+    /// 3 段辞書クロス検証（dotrs 学習 → .NET 11 辞書圧縮 → 4 環境辞書解凍）を追加します。
+    pub fn add_three_stage_dict(
+        &mut self,
+        namespace: &'static str,
+        api_id: &'static str,
+        case_name: impl Into<String>,
+        input_summary: impl Into<String>,
+        build_train: impl FnOnce(&mut PayloadWriter),
+        quality: i32,
+        target_raw: Vec<u8>,
+    ) {
+        let mut wt = PayloadWriter::new();
+        build_train(&mut wt);
+        let mut expected_w = PayloadWriter::new();
+        expected_w.write_bytes(&target_raw);
+        self.cases.push(TestCase {
+            namespace,
+            api_id,
+            case_name: case_name.into(),
+            mode: CompareMode::Exact,
+            input_summary: input_summary.into(),
+            plan: CallPlan::CrossThreeStageDict {
+                train_args: wt.into_vec(),
+                quality,
+                target_raw,
+                expected_payload: expected_w.into_vec(),
+            },
+            verifier: None,
+            ulp_spec: None,
+        });
+    }
+
+    /// XML 向け双方向クロス検証（.NET 11 生成 → 4 環境消費）を追加します。
+    pub fn add_xml_cross_orig_to_dotrs(
+        &mut self,
+        namespace: &'static str,
+        consume_api_id: &'static str,
+        case_name: impl Into<String>,
+        input_summary: impl Into<String>,
+        produce_api_id: &'static str,
+        build_produce: impl FnOnce(&mut PayloadWriter),
+        build_prefix: impl FnOnce(&mut PayloadWriter),
+    ) {
+        self.add_cross_orig_to_dotrs(
+            namespace,
+            consume_api_id,
+            case_name,
+            CompareMode::Exact,
+            input_summary,
+            produce_api_id,
+            build_produce,
+            build_prefix,
+            None,
+            None,
+        );
+    }
+
+    /// XML 向け双方向クロス検証（dotrs 3 環境生成 → 4 環境消費）を追加します。
+    pub fn add_xml_cross_dotrs_to_orig(
+        &mut self,
+        namespace: &'static str,
+        consume_api_id: &'static str,
+        case_name: impl Into<String>,
+        input_summary: impl Into<String>,
+        produce_api_id: &'static str,
+        build_produce: impl FnOnce(&mut PayloadWriter),
+        build_prefix: impl FnOnce(&mut PayloadWriter),
+    ) {
+        self.add_cross_dotrs_to_orig(
+            namespace,
+            consume_api_id,
+            case_name,
+            CompareMode::Exact,
+            input_summary,
+            produce_api_id,
+            build_produce,
+            build_prefix,
+            ProduceDeterminism::ByteIdentical,
+            None,
+            None,
+        );
     }
 
     /// 登録済みケース一覧の参照を返します。
@@ -281,7 +478,7 @@ pub fn execute_suites(
         }) else {
             return Err(String::from("テストワーカースレッドの起動に失敗しました"));
         };
-        handles.push(h_unwrap_identity(handle));
+        handles.push(handle);
     }
 
     for h in handles {
@@ -313,204 +510,4 @@ pub fn execute_suites(
         elapsed_ms,
         results,
     })
-}
-
-fn h_unwrap_identity(handle: ThreadHandle) -> ThreadHandle {
-    handle
-}
-
-fn run_single_case(pool: &ServerPool, tc: &TestCase) -> TestResult {
-    let responses = match tc.mode {
-        CompareMode::DotrsOnly => pool.call_dotrs_parallel(tc.api_id, &tc.args),
-        _ => pool.call_all_parallel(tc.api_id, &tc.args),
-    };
-
-    let (passed, reason, ulp_measurement) = match evaluate_case(tc, &responses) {
-        Ok(meas) => (true, String::new(), meas),
-        Err((meas, msg)) => (false, msg, meas),
-    };
-
-    TestResult {
-        namespace: tc.namespace,
-        api_id: tc.api_id,
-        case_name: tc.case_name.clone(),
-        mode: tc.mode,
-        input_summary: tc.input_summary.clone(),
-        passed,
-        reason,
-        responses,
-        ulp_measurement,
-    }
-}
-
-fn evaluate_case(
-    tc: &TestCase,
-    resp: &FourEnvResponses,
-) -> Result<Option<UlpMeasurement>, (Option<UlpMeasurement>, String)> {
-    if let Some(orig) = &resp.original {
-        check_not_fatal("csharp", orig).map_err(|e| (None, e))?;
-    }
-    check_not_fatal("dotrs-win", &resp.win).map_err(|e| (None, e))?;
-    check_not_fatal("dotrs-glibc", &resp.glibc).map_err(|e| (None, e))?;
-    check_not_fatal("dotrs-musl", &resp.musl).map_err(|e| (None, e))?;
-
-    if let Some(verifier) = tc.verifier {
-        return verifier(resp).map(|()| None).map_err(|e| (None, e));
-    }
-
-    if let Some(spec) = tc.ulp_spec {
-        return match evaluate_ulp_case(spec, resp) {
-            Ok(meas) => Ok(Some(meas)),
-            Err((meas, msg)) => Err((Some(meas), msg)),
-        };
-    }
-
-    let plain_res = match tc.mode {
-        CompareMode::Exact => {
-            let orig = resp
-                .original
-                .as_ref()
-                .ok_or_else(|| (None, String::from("Original 応答が欠落しています")))?;
-            let o = expect_ok("csharp", orig).map_err(|e| (None, e))?;
-            let w = expect_ok("dotrs-win", &resp.win).map_err(|e| (None, e))?;
-            let g = expect_ok("dotrs-glibc", &resp.glibc).map_err(|e| (None, e))?;
-            let m = expect_ok("dotrs-musl", &resp.musl).map_err(|e| (None, e))?;
-            ensure_bytes_equal("dotrs-win", &w.payload, &o.payload).map_err(|e| (None, e))?;
-            ensure_bytes_equal("dotrs-glibc", &g.payload, &o.payload).map_err(|e| (None, e))?;
-            ensure_bytes_equal("dotrs-musl", &m.payload, &o.payload).map_err(|e| (None, e))?;
-            Ok(())
-        }
-        CompareMode::Error => {
-            let orig = resp
-                .original
-                .as_ref()
-                .ok_or_else(|| (None, String::from("Original 応答が欠落しています")))?;
-            expect_expected_error("csharp", orig).map_err(|e| (None, e))?;
-            expect_expected_error("dotrs-win", &resp.win).map_err(|e| (None, e))?;
-            expect_expected_error("dotrs-glibc", &resp.glibc).map_err(|e| (None, e))?;
-            expect_expected_error("dotrs-musl", &resp.musl).map_err(|e| (None, e))?;
-            Ok(())
-        }
-        CompareMode::Changed => {
-            let orig = resp
-                .original
-                .as_ref()
-                .ok_or_else(|| (None, String::from("Original 応答が欠落しています")))?;
-            let _ = expect_ok_or_expected("csharp", orig).map_err(|e| (None, e))?;
-            let w = expect_ok_or_expected("dotrs-win", &resp.win).map_err(|e| (None, e))?;
-            let g = expect_ok_or_expected("dotrs-glibc", &resp.glibc).map_err(|e| (None, e))?;
-            let m = expect_ok_or_expected("dotrs-musl", &resp.musl).map_err(|e| (None, e))?;
-            ensure_outcome_equal("dotrs-glibc", g, w).map_err(|e| (None, e))?;
-            ensure_outcome_equal("dotrs-musl", m, w).map_err(|e| (None, e))?;
-            Ok(())
-        }
-        CompareMode::DotrsOnly => {
-            let w = expect_ok_or_expected("dotrs-win", &resp.win).map_err(|e| (None, e))?;
-            let g = expect_ok_or_expected("dotrs-glibc", &resp.glibc).map_err(|e| (None, e))?;
-            let m = expect_ok_or_expected("dotrs-musl", &resp.musl).map_err(|e| (None, e))?;
-            ensure_outcome_equal("dotrs-glibc", g, w).map_err(|e| (None, e))?;
-            ensure_outcome_equal("dotrs-musl", m, w).map_err(|e| (None, e))?;
-            Ok(())
-        }
-        CompareMode::OsSpecific => Err(String::from(
-            "OsSpecific モードにはカスタム検証関数（verifier）が必要です",
-        )),
-        CompareMode::Ulp => Err(String::from("Ulp モードには ulp_spec が必要です")),
-    };
-    plain_res.map(|()| None).map_err(|e| (None, e))
-}
-
-fn check_not_fatal(env: &str, res: &Result<RpcOutcome, String>) -> Result<(), String> {
-    match res {
-        Ok(out) if out.status == RpcStatus::Fatal => {
-            let detail = String::from_utf8_lossy(&out.payload);
-            Err(format!("[{env}] Status=2 (Fatal): {detail}"))
-        }
-        Ok(_) => Ok(()),
-        Err(err) => Err(format!("[{env}] 通信エラー: {err}")),
-    }
-}
-
-fn expect_ok<'a>(env: &str, res: &'a Result<RpcOutcome, String>) -> Result<&'a RpcOutcome, String> {
-    match res {
-        Ok(out) if out.status == RpcStatus::Ok => Ok(out),
-        Ok(out) => {
-            let detail = String::from_utf8_lossy(&out.payload);
-            Err(format!(
-                "[{env}] Status=0 (Ok) を期待しましたが {:?} でした: {detail}",
-                out.status
-            ))
-        }
-        Err(e) => Err(format!("[{env}] エラー: {e}")),
-    }
-}
-
-fn expect_expected_error(env: &str, res: &Result<RpcOutcome, String>) -> Result<(), String> {
-    match res {
-        Ok(out) if out.status == RpcStatus::ExpectedError => Ok(()),
-        Ok(out) => Err(format!(
-            "[{env}] Status=1 (ExpectedError) を期待しましたが {:?} (payload {} bytes) でした",
-            out.status,
-            out.payload.len()
-        )),
-        Err(e) => Err(format!("[{env}] エラー: {e}")),
-    }
-}
-
-fn expect_ok_or_expected<'a>(
-    env: &str,
-    res: &'a Result<RpcOutcome, String>,
-) -> Result<&'a RpcOutcome, String> {
-    match res {
-        Ok(out) if out.status == RpcStatus::Ok || out.status == RpcStatus::ExpectedError => Ok(out),
-        Ok(out) => Err(format!(
-            "[{env}] 予期しないステータス {:?} です",
-            out.status
-        )),
-        Err(e) => Err(format!("[{env}] エラー: {e}")),
-    }
-}
-
-fn ensure_bytes_equal(env: &str, actual: &[u8], expected: &[u8]) -> Result<(), String> {
-    if actual == expected {
-        return Ok(());
-    }
-    let pos = first_diff_offset(actual, expected);
-    Err(format!(
-        "[{env}] ペイロード不一致 (actual={} bytes, expected={} bytes, first_diff_byte={pos})",
-        actual.len(),
-        expected.len()
-    ))
-}
-
-fn ensure_outcome_equal(
-    env: &str,
-    actual: &RpcOutcome,
-    expected: &RpcOutcome,
-) -> Result<(), String> {
-    if actual.status != expected.status {
-        return Err(format!(
-            "[{env}] ステータス不一致 (actual={:?}, expected={:?})",
-            actual.status, expected.status
-        ));
-    }
-    if actual.status == RpcStatus::Ok && actual.payload != expected.payload {
-        let pos = first_diff_offset(&actual.payload, &expected.payload);
-        return Err(format!(
-            "[{env}] dotrs 3 環境間ペイロード不一致 (actual={} bytes, expected={} bytes, first_diff_byte={pos})",
-            actual.payload.len(),
-            expected.payload.len()
-        ));
-    }
-    Ok(())
-}
-
-fn first_diff_offset(a: &[u8], b: &[u8]) -> usize {
-    let min_len = a.len().min(b.len());
-    for i in 0..min_len {
-        if a.get(i) != b.get(i) {
-            return i;
-        }
-    }
-    min_len
 }
