@@ -17,6 +17,8 @@ pub mod conf_14_text_csv_regex;
 pub mod conf_15_text_json;
 pub mod conf_16_threading_sync;
 pub mod conf_17_threading_async_channels;
+pub mod conf_18_math_transcendental;
+pub mod conf_19_system_numerics;
 pub mod meta;
 
 /// 全ハンドラモジュールをレジストリへ登録します。
@@ -39,4 +41,6 @@ pub fn register_all(reg: &mut HandlerRegistry) {
     conf_15_text_json::register(reg);
     conf_16_threading_sync::register(reg);
     conf_17_threading_async_channels::register(reg);
+    conf_18_math_transcendental::register(reg);
+    conf_19_system_numerics::register(reg);
 }

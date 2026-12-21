@@ -8,6 +8,7 @@ use dotrs::System::Threading::{Mutex, ThreadHandle, spawn_thread};
 use dotrs_conformance_shared::{PayloadWriter, RpcOutcome, RpcStatus};
 
 use crate::client::{FourEnvResponses, ServerPool};
+use crate::ulp::{PayloadLayout, UlpCategory, UlpMeasurement, UlpSpec, evaluate_ulp_case};
 
 /// 適合テストの比較モードです。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,6 +23,8 @@ pub enum CompareMode {
     DotrsOnly,
     /// OS 固有の正当な差異を含むテスト（カスタム検証関数で環境ごとに判定）
     OsSpecific,
+    /// 2 段階 ULP 精度・決定論突合（第 1 段階: dotrs 3 環境間 0 ULP 完全一致、第 2 段階: 対 .NET 11 ULP 上限検証）
+    Ulp,
 }
 
 impl CompareMode {
@@ -33,17 +36,19 @@ impl CompareMode {
             Self::Changed => "Changed",
             Self::DotrsOnly => "DotrsOnly",
             Self::OsSpecific => "OsSpecific",
+            Self::Ulp => "Ulp",
         }
     }
 
     /// 全比較モードの一覧を返します。
-    pub const fn all() -> [Self; 5] {
+    pub const fn all() -> [Self; 6] {
         [
             Self::Exact,
             Self::Error,
             Self::Changed,
             Self::DotrsOnly,
             Self::OsSpecific,
+            Self::Ulp,
         ]
     }
 }
@@ -61,6 +66,7 @@ pub struct TestCase {
     pub input_summary: String,
     pub args: Vec<u8>,
     pub verifier: Option<VerifyFn>,
+    pub ulp_spec: Option<UlpSpec>,
 }
 
 /// テストケースを実行するためのビルダー / レジストリです。
@@ -94,6 +100,7 @@ impl SuiteRegistry {
             input_summary: input_summary.into(),
             args: w.into_vec(),
             verifier: None,
+            ulp_spec: None,
         });
     }
 
@@ -118,6 +125,65 @@ impl SuiteRegistry {
             input_summary: input_summary.into(),
             args: w.into_vec(),
             verifier: Some(verifier),
+            ulp_spec: None,
+        });
+    }
+
+    /// 2 段階 ULP 検証仕様付きでテストケースを 1 件追加します。
+    pub fn add_ulp(
+        &mut self,
+        namespace: &'static str,
+        api_id: &'static str,
+        case_name: impl Into<String>,
+        spec: UlpSpec,
+        input_summary: impl Into<String>,
+        build_args: impl FnOnce(&mut PayloadWriter),
+    ) {
+        let mut w = PayloadWriter::new();
+        build_args(&mut w);
+        self.cases.push(TestCase {
+            namespace,
+            api_id,
+            case_name: case_name.into(),
+            mode: CompareMode::Ulp,
+            input_summary: input_summary.into(),
+            args: w.into_vec(),
+            verifier: None,
+            ulp_spec: Some(spec),
+        });
+    }
+
+    /// 0 ULP 完全一致（ビット・バイト完全一致）仕様付きでテストケースを 1 件追加します。
+    pub fn add_exact_ulp(
+        &mut self,
+        namespace: &'static str,
+        api_id: &'static str,
+        case_name: impl Into<String>,
+        category: UlpCategory,
+        layout: PayloadLayout,
+        input_summary: impl Into<String>,
+        build_args: impl FnOnce(&mut PayloadWriter),
+    ) {
+        let mut w = PayloadWriter::new();
+        build_args(&mut w);
+        let mode = match layout {
+            PayloadLayout::RawExact => CompareMode::Exact,
+            _ => CompareMode::Ulp,
+        };
+        self.cases.push(TestCase {
+            namespace,
+            api_id,
+            case_name: case_name.into(),
+            mode,
+            input_summary: input_summary.into(),
+            args: w.into_vec(),
+            verifier: None,
+            ulp_spec: Some(UlpSpec {
+                category,
+                layout,
+                max_ulp: 0,
+                allow_zero_cancel: false,
+            }),
         });
     }
 
@@ -138,6 +204,7 @@ pub struct TestResult {
     pub passed: bool,
     pub reason: String,
     pub responses: FourEnvResponses,
+    pub ulp_measurement: Option<UlpMeasurement>,
 }
 
 /// 全実行結果のまとめです。
@@ -258,10 +325,9 @@ fn run_single_case(pool: &ServerPool, tc: &TestCase) -> TestResult {
         _ => pool.call_all_parallel(tc.api_id, &tc.args),
     };
 
-    let verdict = evaluate_case(tc, &responses);
-    let (passed, reason) = match verdict {
-        Ok(()) => (true, String::new()),
-        Err(msg) => (false, msg),
+    let (passed, reason, ulp_measurement) = match evaluate_case(tc, &responses) {
+        Ok(meas) => (true, String::new(), meas),
+        Err((meas, msg)) => (false, msg, meas),
     };
 
     TestResult {
@@ -273,72 +339,85 @@ fn run_single_case(pool: &ServerPool, tc: &TestCase) -> TestResult {
         passed,
         reason,
         responses,
+        ulp_measurement,
     }
 }
 
-fn evaluate_case(tc: &TestCase, resp: &FourEnvResponses) -> Result<(), String> {
+fn evaluate_case(
+    tc: &TestCase,
+    resp: &FourEnvResponses,
+) -> Result<Option<UlpMeasurement>, (Option<UlpMeasurement>, String)> {
     if let Some(orig) = &resp.original {
-        check_not_fatal("csharp", orig)?;
+        check_not_fatal("csharp", orig).map_err(|e| (None, e))?;
     }
-    check_not_fatal("dotrs-win", &resp.win)?;
-    check_not_fatal("dotrs-glibc", &resp.glibc)?;
-    check_not_fatal("dotrs-musl", &resp.musl)?;
+    check_not_fatal("dotrs-win", &resp.win).map_err(|e| (None, e))?;
+    check_not_fatal("dotrs-glibc", &resp.glibc).map_err(|e| (None, e))?;
+    check_not_fatal("dotrs-musl", &resp.musl).map_err(|e| (None, e))?;
 
     if let Some(verifier) = tc.verifier {
-        return verifier(resp);
+        return verifier(resp).map(|()| None).map_err(|e| (None, e));
     }
 
-    match tc.mode {
+    if let Some(spec) = tc.ulp_spec {
+        return match evaluate_ulp_case(spec, resp) {
+            Ok(meas) => Ok(Some(meas)),
+            Err((meas, msg)) => Err((Some(meas), msg)),
+        };
+    }
+
+    let plain_res = match tc.mode {
         CompareMode::Exact => {
             let orig = resp
                 .original
                 .as_ref()
-                .ok_or_else(|| String::from("Original 応答が欠落しています"))?;
-            let o = expect_ok("csharp", orig)?;
-            let w = expect_ok("dotrs-win", &resp.win)?;
-            let g = expect_ok("dotrs-glibc", &resp.glibc)?;
-            let m = expect_ok("dotrs-musl", &resp.musl)?;
-            ensure_bytes_equal("dotrs-win", &w.payload, &o.payload)?;
-            ensure_bytes_equal("dotrs-glibc", &g.payload, &o.payload)?;
-            ensure_bytes_equal("dotrs-musl", &m.payload, &o.payload)?;
+                .ok_or_else(|| (None, String::from("Original 応答が欠落しています")))?;
+            let o = expect_ok("csharp", orig).map_err(|e| (None, e))?;
+            let w = expect_ok("dotrs-win", &resp.win).map_err(|e| (None, e))?;
+            let g = expect_ok("dotrs-glibc", &resp.glibc).map_err(|e| (None, e))?;
+            let m = expect_ok("dotrs-musl", &resp.musl).map_err(|e| (None, e))?;
+            ensure_bytes_equal("dotrs-win", &w.payload, &o.payload).map_err(|e| (None, e))?;
+            ensure_bytes_equal("dotrs-glibc", &g.payload, &o.payload).map_err(|e| (None, e))?;
+            ensure_bytes_equal("dotrs-musl", &m.payload, &o.payload).map_err(|e| (None, e))?;
             Ok(())
         }
         CompareMode::Error => {
             let orig = resp
                 .original
                 .as_ref()
-                .ok_or_else(|| String::from("Original 応答が欠落しています"))?;
-            expect_expected_error("csharp", orig)?;
-            expect_expected_error("dotrs-win", &resp.win)?;
-            expect_expected_error("dotrs-glibc", &resp.glibc)?;
-            expect_expected_error("dotrs-musl", &resp.musl)?;
+                .ok_or_else(|| (None, String::from("Original 応答が欠落しています")))?;
+            expect_expected_error("csharp", orig).map_err(|e| (None, e))?;
+            expect_expected_error("dotrs-win", &resp.win).map_err(|e| (None, e))?;
+            expect_expected_error("dotrs-glibc", &resp.glibc).map_err(|e| (None, e))?;
+            expect_expected_error("dotrs-musl", &resp.musl).map_err(|e| (None, e))?;
             Ok(())
         }
         CompareMode::Changed => {
             let orig = resp
                 .original
                 .as_ref()
-                .ok_or_else(|| String::from("Original 応答が欠落しています"))?;
-            let _ = expect_ok_or_expected("csharp", orig)?;
-            let w = expect_ok_or_expected("dotrs-win", &resp.win)?;
-            let g = expect_ok_or_expected("dotrs-glibc", &resp.glibc)?;
-            let m = expect_ok_or_expected("dotrs-musl", &resp.musl)?;
-            ensure_outcome_equal("dotrs-glibc", g, w)?;
-            ensure_outcome_equal("dotrs-musl", m, w)?;
+                .ok_or_else(|| (None, String::from("Original 応答が欠落しています")))?;
+            let _ = expect_ok_or_expected("csharp", orig).map_err(|e| (None, e))?;
+            let w = expect_ok_or_expected("dotrs-win", &resp.win).map_err(|e| (None, e))?;
+            let g = expect_ok_or_expected("dotrs-glibc", &resp.glibc).map_err(|e| (None, e))?;
+            let m = expect_ok_or_expected("dotrs-musl", &resp.musl).map_err(|e| (None, e))?;
+            ensure_outcome_equal("dotrs-glibc", g, w).map_err(|e| (None, e))?;
+            ensure_outcome_equal("dotrs-musl", m, w).map_err(|e| (None, e))?;
             Ok(())
         }
         CompareMode::DotrsOnly => {
-            let w = expect_ok_or_expected("dotrs-win", &resp.win)?;
-            let g = expect_ok_or_expected("dotrs-glibc", &resp.glibc)?;
-            let m = expect_ok_or_expected("dotrs-musl", &resp.musl)?;
-            ensure_outcome_equal("dotrs-glibc", g, w)?;
-            ensure_outcome_equal("dotrs-musl", m, w)?;
+            let w = expect_ok_or_expected("dotrs-win", &resp.win).map_err(|e| (None, e))?;
+            let g = expect_ok_or_expected("dotrs-glibc", &resp.glibc).map_err(|e| (None, e))?;
+            let m = expect_ok_or_expected("dotrs-musl", &resp.musl).map_err(|e| (None, e))?;
+            ensure_outcome_equal("dotrs-glibc", g, w).map_err(|e| (None, e))?;
+            ensure_outcome_equal("dotrs-musl", m, w).map_err(|e| (None, e))?;
             Ok(())
         }
         CompareMode::OsSpecific => Err(String::from(
             "OsSpecific モードにはカスタム検証関数（verifier）が必要です",
         )),
-    }
+        CompareMode::Ulp => Err(String::from("Ulp モードには ulp_spec が必要です")),
+    };
+    plain_res.map(|()| None).map_err(|e| (None, e))
 }
 
 fn check_not_fatal(env: &str, res: &Result<RpcOutcome, String>) -> Result<(), String> {

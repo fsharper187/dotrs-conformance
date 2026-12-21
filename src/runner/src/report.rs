@@ -9,12 +9,24 @@ use dotrs_conformance_shared::{RpcOutcome, RpcStatus};
 use crate::build::BuildSummary;
 use crate::cli::RunnerConfig;
 use crate::engine::{CompareMode, RunSummary, TestResult};
+use crate::ulp::UlpCategory;
 
 struct NamespaceStat {
     name: &'static str,
     total: usize,
     passed: usize,
     failed: usize,
+}
+
+#[derive(Clone, Copy)]
+struct UlpCatStat {
+    total: usize,
+    passed: usize,
+    failed: usize,
+    dotrs_mismatch: usize,
+    pass_max_ulp: Option<u64>,
+    all_max_ulp: u64,
+    zero_cancel_hits: usize,
 }
 
 /// テスト全件完了後にメモリ上の結果を一括で Markdown レポートへ書き出します。
@@ -124,7 +136,9 @@ fn build_markdown_string(
         run_summary.executed, run_summary.passed, run_summary.failed
     ));
 
-    out.push_str("## 4. 名前空間別集計\n\n");
+    append_ulp_section(&mut out, &run_summary.results);
+
+    out.push_str("## 5. 名前空間別集計\n\n");
     out.push_str("| 名前空間 | 合計 | PASS | FAIL |\n");
     out.push_str("| :--- | ---: | ---: | ---: |\n");
     let ns_stats = aggregate_namespaces(&run_summary.results);
@@ -136,7 +150,7 @@ fn build_markdown_string(
     }
     out.push('\n');
 
-    out.push_str("## 5. FAIL ケース詳細\n\n");
+    out.push_str("## 6. FAIL ケース詳細\n\n");
     if run_summary.failed == 0 {
         out.push_str(
             "FAIL ケースは 0 件です。すべての実行ケースが 4 環境適合基準を満たしています。\n",
@@ -166,6 +180,85 @@ fn build_markdown_string(
     }
 
     out
+}
+
+fn append_ulp_section(out: &mut String, results: &[TestResult]) {
+    let mut stats = [UlpCatStat {
+        total: 0,
+        passed: 0,
+        failed: 0,
+        dotrs_mismatch: 0,
+        pass_max_ulp: None,
+        all_max_ulp: 0,
+        zero_cancel_hits: 0,
+    }; 12];
+    let mut ulp_total = 0usize;
+    let mut dotrs_mismatch_total = 0usize;
+
+    for r in results {
+        let Some(meas) = r.ulp_measurement else {
+            continue;
+        };
+        ulp_total = ulp_total.saturating_add(1);
+        if !meas.dotrs_consistent {
+            dotrs_mismatch_total = dotrs_mismatch_total.saturating_add(1);
+        }
+        if let Some(st) = stats.get_mut(meas.category.index()) {
+            st.total = st.total.saturating_add(1);
+            if r.passed {
+                st.passed = st.passed.saturating_add(1);
+                st.pass_max_ulp = Some(match st.pass_max_ulp {
+                    Some(prev) => prev.max(meas.csharp_max_ulp),
+                    None => meas.csharp_max_ulp,
+                });
+            } else {
+                st.failed = st.failed.saturating_add(1);
+            }
+            if !meas.dotrs_consistent {
+                st.dotrs_mismatch = st.dotrs_mismatch.saturating_add(1);
+            }
+            if meas.csharp_max_ulp > st.all_max_ulp {
+                st.all_max_ulp = meas.csharp_max_ulp;
+            }
+            st.zero_cancel_hits = st.zero_cancel_hits.saturating_add(meas.zero_cancel_hits);
+        }
+    }
+
+    out.push_str("## 4. v1.1 数学・Numerics 2段階 ULP 精度集計\n\n");
+    if ulp_total == 0 {
+        out.push_str("ULP 検証対象ケースは 0 件です。\n\n");
+        return;
+    }
+    out.push_str(&format!(
+        "- **第 1 段階（`dotrs-win` / `dotrs-glibc` / `dotrs-musl` 3 環境間 0 ULP 完全一致）:** 対象 `{ulp_total}` 件 / 不一致 `{dotrs_mismatch_total}` 件\n\n"
+    ));
+    out.push_str("| カテゴリ | 件数 | PASS | FAIL | 3環境不一致 | PASS最大ULP | 全体最大ULP | 許容上限 ULP | 相殺ガード適用 |\n");
+    out.push_str("| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |\n");
+    for cat in UlpCategory::all() {
+        let Some(st) = stats.get(cat.index()) else {
+            continue;
+        };
+        if st.total == 0 {
+            continue;
+        }
+        let pass_max_str = match st.pass_max_ulp {
+            Some(v) => format!("`{v}`"),
+            None => String::from("-"),
+        };
+        out.push_str(&format!(
+            "| {} | `{}` | `{}` | `{}` | `{}` | {} | `{}` | `{}` | `{}` |\n",
+            cat.label(),
+            st.total,
+            st.passed,
+            st.failed,
+            st.dotrs_mismatch,
+            pass_max_str,
+            st.all_max_ulp,
+            cat.default_max_ulp(),
+            st.zero_cancel_hits
+        ));
+    }
+    out.push('\n');
 }
 
 fn aggregate_namespaces(results: &[TestResult]) -> Vec<NamespaceStat> {

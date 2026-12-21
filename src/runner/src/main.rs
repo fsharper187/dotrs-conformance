@@ -12,6 +12,7 @@ mod client;
 mod engine;
 mod report;
 mod suites;
+mod ulp;
 
 use alloc::format;
 use alloc::sync::Arc;
