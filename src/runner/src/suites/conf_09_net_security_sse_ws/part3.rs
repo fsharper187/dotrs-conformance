@@ -168,9 +168,13 @@ pub fn register(reg: &mut SuiteRegistry) {
             w.write_option(Option::<&str>::None.as_ref(), |pw, s| pw.write_str(s));
             w.write_option(Option::<&str>::None.as_ref(), |pw, s| pw.write_str(s));
             w.write_option(Option::<&str>::None.as_ref(), |pw, s| pw.write_str(s));
-            w.write_option(Some(&"同期WebSocket🚀日本語"), |pw, s| pw.write_str(s));
+            w.write_option(Some(&"同期WebSocket🚀日本語"), |pw, s| {
+                pw.write_str(s)
+            });
             w.write_option(Some(&bin_20k), |pw, b| pw.write_bytes(b));
-            w.write_option(Option::<&Vec<u8>>::None.as_ref().copied(), |pw, b| pw.write_bytes(b));
+            w.write_option(Option::<&Vec<u8>>::None.as_ref().copied(), |pw, b| {
+                pw.write_bytes(b)
+            });
         },
     );
 
@@ -187,7 +191,9 @@ pub fn register(reg: &mut SuiteRegistry) {
             w.write_option(Option::<&str>::None.as_ref(), |pw, s| pw.write_str(s));
             w.write_option(Some(&"非同期WebSocket✨"), |pw, s| pw.write_str(s));
             w.write_option(Some(&bin_20k), |pw, b| pw.write_bytes(b));
-            w.write_option(Option::<&Vec<u8>>::None.as_ref().copied(), |pw, b| pw.write_bytes(b));
+            w.write_option(Option::<&Vec<u8>>::None.as_ref().copied(), |pw, b| {
+                pw.write_bytes(b)
+            });
         },
     );
 
@@ -205,7 +211,9 @@ pub fn register(reg: &mut SuiteRegistry) {
             w.write_option(Option::<&str>::None.as_ref(), |pw, s| pw.write_str(s));
             w.write_option(Some(&""), |pw, s| pw.write_str(s));
             w.write_option(Some(&empty_bin), |pw, b| pw.write_bytes(b));
-            w.write_option(Option::<&Vec<u8>>::None.as_ref().copied(), |pw, b| pw.write_bytes(b));
+            w.write_option(Option::<&Vec<u8>>::None.as_ref().copied(), |pw, b| {
+                pw.write_bytes(b)
+            });
         },
     );
 
@@ -221,8 +229,12 @@ pub fn register(reg: &mut SuiteRegistry) {
             w.write_option(Some(&"X-Conf-Id"), |pw, s| pw.write_str(s));
             w.write_option(Some(&"unit09"), |pw, s| pw.write_str(s));
             w.write_option(Some(&"proto-ok"), |pw, s| pw.write_str(s));
-            w.write_option(Option::<&Vec<u8>>::None.as_ref().copied(), |pw, b| pw.write_bytes(b));
-            w.write_option(Option::<&Vec<u8>>::None.as_ref().copied(), |pw, b| pw.write_bytes(b));
+            w.write_option(Option::<&Vec<u8>>::None.as_ref().copied(), |pw, b| {
+                pw.write_bytes(b)
+            });
+            w.write_option(Option::<&Vec<u8>>::None.as_ref().copied(), |pw, b| {
+                pw.write_bytes(b)
+            });
         },
     );
 
@@ -239,7 +251,9 @@ pub fn register(reg: &mut SuiteRegistry) {
             w.write_option(Option::<&str>::None.as_ref(), |pw, s| pw.write_str(s));
             w.write_option(Option::<&str>::None.as_ref(), |pw, s| pw.write_str(s));
             w.write_option(Some(&"after-ping"), |pw, s| pw.write_str(s));
-            w.write_option(Option::<&Vec<u8>>::None.as_ref().copied(), |pw, b| pw.write_bytes(b));
+            w.write_option(Option::<&Vec<u8>>::None.as_ref().copied(), |pw, b| {
+                pw.write_bytes(b)
+            });
             w.write_option(Some(&ping_pl), |pw, b| pw.write_bytes(b));
         },
     );
@@ -256,7 +270,9 @@ pub fn register(reg: &mut SuiteRegistry) {
             w.write_option(Option::<&str>::None.as_ref(), |pw, s| pw.write_str(s));
             w.write_option(Option::<&str>::None.as_ref(), |pw, s| pw.write_str(s));
             w.write_option(Some(&"after-ping-async"), |pw, s| pw.write_str(s));
-            w.write_option(Option::<&Vec<u8>>::None.as_ref().copied(), |pw, b| pw.write_bytes(b));
+            w.write_option(Option::<&Vec<u8>>::None.as_ref().copied(), |pw, b| {
+                pw.write_bytes(b)
+            });
             w.write_option(Some(&ping_pl), |pw, b| pw.write_bytes(b));
         },
     );

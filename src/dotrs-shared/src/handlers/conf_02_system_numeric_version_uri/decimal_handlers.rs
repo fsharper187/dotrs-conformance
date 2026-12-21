@@ -10,13 +10,19 @@ pub fn register(reg: &mut HandlerRegistry) {
     reg.register("System.Decimal.Constants", handle_constants);
     reg.register("System.Decimal.FromParts", handle_from_parts);
     reg.register("System.Decimal.FromBits", handle_from_bits);
-    reg.register("System.Decimal.DotrsConstructors", handle_dotrs_constructors);
+    reg.register(
+        "System.Decimal.DotrsConstructors",
+        handle_dotrs_constructors,
+    );
     reg.register("System.Decimal.Parse", handle_parse);
     reg.register("System.Decimal.ParseVariant", handle_parse_variant);
     reg.register("System.Decimal.Inspect", handle_inspect);
     reg.register("System.Decimal.Conversions", handle_conversions);
     reg.register("System.Decimal.CheckedArith", handle_checked_arith);
-    reg.register("System.Decimal.CheckedDivRounding", handle_checked_div_rounding);
+    reg.register(
+        "System.Decimal.CheckedDivRounding",
+        handle_checked_div_rounding,
+    );
     reg.register("System.Decimal.SaturatingOrOp", handle_saturating_or_op);
     reg.register("System.Decimal.Round", handle_round);
     reg.register("System.Decimal.IntegralOps", handle_integral_ops);
@@ -149,7 +155,12 @@ fn handle_dotrs_constructors(reader: &mut PayloadReader<'_>) -> RpcOutcome {
     let u128_over = Decimal::from_u128_with_scale(1u128 << 96, false, 0).is_none();
 
     let new_ok = Decimal::new(1250, 2)
-        .map(|d| d.to_string() == "12.50" && d.scale() == 2 && d.normalize().scale() == 1 && d.normalize().to_string() == "12.5")
+        .map(|d| {
+            d.to_string() == "12.50"
+                && d.scale() == 2
+                && d.normalize().scale() == 1
+                && d.normalize().to_string() == "12.5"
+        })
         .unwrap_or(false);
     let new_over = Decimal::new(1, 29).is_none();
 
@@ -162,7 +173,11 @@ fn handle_dotrs_constructors(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         && Decimal::try_from(-123_i128).is_ok()
         && Decimal::try_from(1u128 << 96).is_err();
 
-    let norm_hash_ok = match (Decimal::new(150, 2), Decimal::new(15, 1), Decimal::from_parts(0, 0, 0, true, 2)) {
+    let norm_hash_ok = match (
+        Decimal::new(150, 2),
+        Decimal::new(15, 1),
+        Decimal::from_parts(0, 0, 0, true, 2),
+    ) {
         (Some(d150), Some(d15), Some(neg_zero)) => {
             let mut dict: Dictionary<Decimal, &str> = Dictionary::new();
             let _ = dict.insert(d150, "a");

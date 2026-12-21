@@ -26,21 +26,43 @@ struct FloatDto {
     val: f64,
 }
 
-impl_json_struct!(FloatDto {
-    val: f64,
-});
+impl_json_struct!(FloatDto { val: f64 });
 
 /// `conf-10` 前半1（HttpHeaders, HttpContent）を登録します。
 pub fn register(reg: &mut HandlerRegistry) {
-    reg.register("System.Net.Http.HttpHeaders.OpsAndQuery", handle_headers_ops_and_query);
-    reg.register("System.Net.Http.HttpHeaders.BasicAndBearerAuth", handle_headers_basic_and_bearer_auth);
-    reg.register("System.Net.Http.HttpHeaders.DotrsFeatures", handle_headers_dotrs_features);
+    reg.register(
+        "System.Net.Http.HttpHeaders.OpsAndQuery",
+        handle_headers_ops_and_query,
+    );
+    reg.register(
+        "System.Net.Http.HttpHeaders.BasicAndBearerAuth",
+        handle_headers_basic_and_bearer_auth,
+    );
+    reg.register(
+        "System.Net.Http.HttpHeaders.DotrsFeatures",
+        handle_headers_dotrs_features,
+    );
 
-    reg.register("System.Net.Http.HttpContent.FactoryAndRead", handle_content_factory_and_read);
-    reg.register("System.Net.Http.HttpContent.FormUrlEncoded", handle_content_form_url_encoded);
-    reg.register("System.Net.Http.HttpContent.WithContentType", handle_content_with_content_type);
-    reg.register("System.Net.Http.HttpContent.JsonRoundTrip", handle_content_json_round_trip);
-    reg.register("System.Net.Http.HttpContent.DotrsFeatures", handle_content_dotrs_features);
+    reg.register(
+        "System.Net.Http.HttpContent.FactoryAndRead",
+        handle_content_factory_and_read,
+    );
+    reg.register(
+        "System.Net.Http.HttpContent.FormUrlEncoded",
+        handle_content_form_url_encoded,
+    );
+    reg.register(
+        "System.Net.Http.HttpContent.WithContentType",
+        handle_content_with_content_type,
+    );
+    reg.register(
+        "System.Net.Http.HttpContent.JsonRoundTrip",
+        handle_content_json_round_trip,
+    );
+    reg.register(
+        "System.Net.Http.HttpContent.DotrsFeatures",
+        handle_content_dotrs_features,
+    );
 }
 
 fn err_http(e: HttpError) -> RpcOutcome {
@@ -87,7 +109,10 @@ fn handle_headers_ops_and_query(reader: &mut PayloadReader<'_>) -> RpcOutcome {
 
     let contains = headers.contains(&query_name);
     let first_val = headers.get(&query_name).map(ToString::to_string);
-    let all_vals: Vec<String> = headers.get_all(&query_name).map(ToString::to_string).collect();
+    let all_vals: Vec<String> = headers
+        .get_all(&query_name)
+        .map(ToString::to_string)
+        .collect();
 
     RpcOutcome::ok_with(|w| {
         w.write_bool(contains);
@@ -316,7 +341,10 @@ fn handle_content_form_url_encoded(reader: &mut PayloadReader<'_>) -> RpcOutcome
         return RpcOutcome::fatal(&e);
     }
 
-    let refs: Vec<(&str, &str)> = pairs.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+    let refs: Vec<(&str, &str)> = pairs
+        .iter()
+        .map(|(k, v)| (k.as_str(), v.as_str()))
+        .collect();
     let content = HttpContent::form_url_encoded(&refs);
     let ct = content.content_type().map(ToString::to_string);
     let raw = content.into_bytes();
@@ -385,9 +413,16 @@ fn handle_content_json_round_trip(reader: &mut PayloadReader<'_>) -> RpcOutcome 
                 Ok(v) => v,
                 Err(e) => return err_http(e),
             };
-            let out_name = parsed.get("name").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let out_name = parsed
+                .get("name")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .to_string();
             let out_count = parsed.get("count").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
-            let out_active = parsed.get("active").and_then(|v| v.as_bool()).unwrap_or(false);
+            let out_active = parsed
+                .get("active")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
             let ct = content.content_type().map(ToString::to_string);
 
             RpcOutcome::ok_with(|w| {
@@ -471,7 +506,8 @@ fn handle_content_dotrs_features(reader: &mut PayloadReader<'_>) -> RpcOutcome {
             }
         }
         2 => {
-            let c = HttpContent::bytes(b"msg=hello+world%21&lang=%E6%97%A5%E6%9C%AC%E8%AA%9E".to_vec());
+            let c =
+                HttpContent::bytes(b"msg=hello+world%21&lang=%E6%97%A5%E6%9C%AC%E8%AA%9E".to_vec());
             let qp = match c.parse_form_urlencoded() {
                 Ok(p) => p,
                 Err(e) => return err_http(e),

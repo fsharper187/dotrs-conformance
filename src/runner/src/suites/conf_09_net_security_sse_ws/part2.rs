@@ -171,7 +171,9 @@ pub fn register(reg: &mut SuiteRegistry) {
         CompareMode::Exact,
         "SseReader 同期複数イベント読み取り＋EOF冪等",
         |w| {
-            w.write_bytes("event: alpha\ndata: 日本語1\n\ndata: two\r\ndata: three\r\n\r\n".as_bytes());
+            w.write_bytes(
+                "event: alpha\ndata: 日本語1\n\ndata: two\r\ndata: three\r\n\r\n".as_bytes(),
+            );
             w.write_bool(false);
             w.write_bool(false);
         },
@@ -192,7 +194,8 @@ pub fn register(reg: &mut SuiteRegistry) {
 
     let mut long_sse = Vec::new();
     for idx in 0u32..120u32 {
-        let line = format!("data: event-payload-index-{idx:04}-0123456789abcdef0123456789abcdef\n\n");
+        let line =
+            format!("data: event-payload-index-{idx:04}-0123456789abcdef0123456789abcdef\n\n");
         long_sse.extend_from_slice(line.as_bytes());
     }
     reg.add(
@@ -302,7 +305,9 @@ fn decode_sse_meta_output(env: &str, payload: &[u8]) -> Result<ParsedSseMetaOutp
         .map_err(|e| format!("[{env}] count デコード失敗: {e}"))?;
     let mut events = Vec::new();
     for _ in 0..count {
-        let ev_type = r.read_string().map_err(|e| format!("[{env}] event_type: {e}"))?;
+        let ev_type = r
+            .read_string()
+            .map_err(|e| format!("[{env}] event_type: {e}"))?;
         let data = r.read_string().map_err(|e| format!("[{env}] data: {e}"))?;
         let eid = r
             .read_option(|pr| pr.read_string())
@@ -337,7 +342,8 @@ fn verify_sse_id_and_retry(resp: &FourEnvResponses) -> Result<(), String> {
     if co.events.len() != 3 {
         return Err(format!("[csharp] イベント件数不一致: {}", co.events.len()));
     }
-    let (Some(e0), Some(e1), Some(e2)) = (co.events.get(0), co.events.get(1), co.events.get(2)) else {
+    let (Some(e0), Some(e1), Some(e2)) = (co.events.get(0), co.events.get(1), co.events.get(2))
+    else {
         return Err(String::from("[csharp] イベント取得失敗"));
     };
     if (e0.0.as_str(), e0.1.as_str(), e0.2.as_deref()) != ("ping", "one", Some("100"))
@@ -353,16 +359,22 @@ fn verify_sse_id_and_retry(resp: &FourEnvResponses) -> Result<(), String> {
     if dw.events.len() != 3 {
         return Err(format!("[dotrs] イベント件数不一致: {}", dw.events.len()));
     }
-    let (Some(d0), Some(d1), Some(d2)) = (dw.events.get(0), dw.events.get(1), dw.events.get(2)) else {
+    let (Some(d0), Some(d1), Some(d2)) = (dw.events.get(0), dw.events.get(1), dw.events.get(2))
+    else {
         return Err(String::from("[dotrs] イベント取得失敗"));
     };
-    if (d0.0.as_str(), d0.1.as_str(), d0.2.as_deref(), d0.3) != ("ping", "one", Some("100"), Some(2500))
-        || (d1.0.as_str(), d1.1.as_str(), d1.2.as_deref(), d1.3) != ("message", "two", Some("100"), Some(2500))
-        || (d2.0.as_str(), d2.1.as_str(), d2.2.as_deref(), d2.3) != ("message", "three", Some(""), Some(2500))
+    if (d0.0.as_str(), d0.1.as_str(), d0.2.as_deref(), d0.3)
+        != ("ping", "one", Some("100"), Some(2500))
+        || (d1.0.as_str(), d1.1.as_str(), d1.2.as_deref(), d1.3)
+            != ("message", "two", Some("100"), Some(2500))
+        || (d2.0.as_str(), d2.1.as_str(), d2.2.as_deref(), d2.3)
+            != ("message", "three", Some(""), Some(2500))
         || dw.last_id.as_deref() != Some("")
         || dw.reconn_ms != Some(2500)
     {
-        return Err(String::from("[dotrs] SSE id/retry スナップショット期待値不一致"));
+        return Err(String::from(
+            "[dotrs] SSE id/retry スナップショット期待値不一致",
+        ));
     }
     Ok(())
 }
@@ -377,9 +389,12 @@ fn verify_sse_invalid_utf8_replaced(resp: &FourEnvResponses) -> Result<(), Strin
     let count = r.read_u32().map_err(|e| format!("[csharp] count: {e}"))?;
     let ev_type = r.read_string().map_err(|e| format!("[csharp] type: {e}"))?;
     let data = r.read_string().map_err(|e| format!("[csharp] data: {e}"))?;
-    r.ensure_exhausted().map_err(|e| format!("[csharp] 余剰: {e}"))?;
+    r.ensure_exhausted()
+        .map_err(|e| format!("[csharp] 余剰: {e}"))?;
     if count != 1 || ev_type != "message" || data != "\u{FFFD}\u{FFFD}" {
-        return Err(format!("[csharp] U+FFFD 置換期待値不一致: count={count}, data={data:?}"));
+        return Err(format!(
+            "[csharp] U+FFFD 置換期待値不一致: count={count}, data={data:?}"
+        ));
     }
 
     expect_err_outcome("dotrs-win", &resp.win)?;
@@ -396,9 +411,12 @@ fn verify_sse_invalid_utf8_eof(resp: &FourEnvResponses) -> Result<(), String> {
     let o = expect_ok_outcome("csharp", orig)?;
     let mut r = PayloadReader::new(&o.payload);
     let count = r.read_u32().map_err(|e| format!("[csharp] count: {e}"))?;
-    r.ensure_exhausted().map_err(|e| format!("[csharp] 余剰: {e}"))?;
+    r.ensure_exhausted()
+        .map_err(|e| format!("[csharp] 余剰: {e}"))?;
     if count != 0 {
-        return Err(format!("[csharp] 未確定EOFイベント破棄期待 (0) に対し {count}"));
+        return Err(format!(
+            "[csharp] 未確定EOFイベント破棄期待 (0) に対し {count}"
+        ));
     }
 
     expect_err_outcome("dotrs-win", &resp.win)?;
@@ -417,10 +435,15 @@ fn verify_sse_reader_invalid_utf8(resp: &FourEnvResponses) -> Result<(), String>
     let count = r.read_u32().map_err(|e| format!("[csharp] count: {e}"))?;
     let ev_type = r.read_string().map_err(|e| format!("[csharp] type: {e}"))?;
     let data = r.read_string().map_err(|e| format!("[csharp] data: {e}"))?;
-    let eof_idem = r.read_bool().map_err(|e| format!("[csharp] eof_idem: {e}"))?;
-    r.ensure_exhausted().map_err(|e| format!("[csharp] 余剰: {e}"))?;
+    let eof_idem = r
+        .read_bool()
+        .map_err(|e| format!("[csharp] eof_idem: {e}"))?;
+    r.ensure_exhausted()
+        .map_err(|e| format!("[csharp] 余剰: {e}"))?;
     if count != 1 || ev_type != "message" || data != "\u{FFFD}" || !eof_idem {
-        return Err(format!("[csharp] SseReader U+FFFD 期待値不一致: count={count}, data={data:?}"));
+        return Err(format!(
+            "[csharp] SseReader U+FFFD 期待値不一致: count={count}, data={data:?}"
+        ));
     }
 
     expect_err_outcome("dotrs-win", &resp.win)?;

@@ -33,7 +33,11 @@ fn register_serializer_parse(reg: &mut SuiteRegistry) {
             "RFC8259制御・記号エスケープ",
         ),
         ("exponent_numbers", r#"[1e5,-2.5E-3,0.0]"#, "指数表記と小数"),
-        ("whitespace_padding", " \t\r\n { \"k\" : [ 1 , 2 ] } \n ", "前後空白と改行"),
+        (
+            "whitespace_padding",
+            " \t\r\n { \"k\" : [ 1 , 2 ] } \n ",
+            "前後空白と改行",
+        ),
         (
             "escaped_unicode_surrogate_high_low",
             r#""\uD83C\uDF89""#,
@@ -66,15 +70,27 @@ fn register_serializer_parse(reg: &mut SuiteRegistry) {
         ("empty_string", "", "空文字列"),
         ("whitespace_only", " \t\r\n ", "空白のみ"),
         ("trailing_comma_array", "[1,2,]", "末尾カンマ配列"),
-        ("trailing_comma_object", r#"{"a":1,}"#, "末尾カンマオブジェクト"),
+        (
+            "trailing_comma_object",
+            r#"{"a":1,}"#,
+            "末尾カンマオブジェクト",
+        ),
         ("line_comment", "// c\n{\"a\":1}", "単一行コメント拒否"),
         ("block_comment", "/* c */{\"a\":1}", "ブロックコメント拒否"),
         ("leading_zero", "01", "先頭ゼロ数値01"),
         ("negative_leading_zero", "-01", "負の先頭ゼロ数値-01"),
-        ("unescaped_control_char", "\"a\x01b\"", "未エスケープ制御文字0x01"),
+        (
+            "unescaped_control_char",
+            "\"a\x01b\"",
+            "未エスケープ制御文字0x01",
+        ),
         ("invalid_escape", r#""\x41""#, "不正エスケープ\\x"),
         ("lone_surrogate", r#""\uD800""#, "孤立サロゲート\\uD800"),
-        ("trailing_characters", r#"{"a":1} extra"#, "ルート後余剰文字"),
+        (
+            "trailing_characters",
+            r#"{"a":1} extra"#,
+            "ルート後余剰文字",
+        ),
         ("non_finite_nan", "NaN", "非有限リテラルNaN"),
         ("non_finite_inf", "Infinity", "非有限リテラルInfinity"),
         ("missing_colon", r#"{"a" 1}"#, "コロン欠落"),
@@ -313,7 +329,9 @@ fn register_serializer_format_and_struct(reg: &mut SuiteRegistry) {
             w.write_bool(true);
             w.write_bool(false);
             w.write_str("日本語");
-            w.write_option(Option::<String>::None.as_ref(), |pw, s| pw.write_str(s.as_str()));
+            w.write_option(Option::<String>::None.as_ref(), |pw, s| {
+                pw.write_str(s.as_str())
+            });
             w.write_str_array(&[]);
             w.write_option(Some(&7i32), |pw, v| pw.write_i32(*v));
         },
@@ -328,7 +346,9 @@ fn register_serializer_format_and_struct(reg: &mut SuiteRegistry) {
             w.write_bool(true);
             w.write_bool(true);
             w.write_str("node");
-            w.write_option(Option::<String>::None.as_ref(), |pw, s| pw.write_str(s.as_str()));
+            w.write_option(Option::<String>::None.as_ref(), |pw, s| {
+                pw.write_str(s.as_str())
+            });
             w.write_str_array(&["x", "y"]);
             w.write_option(Option::<i32>::None.as_ref(), |pw, v| pw.write_i32(*v));
         },
@@ -425,15 +445,7 @@ fn register_serializer_format_and_struct(reg: &mut SuiteRegistry) {
     );
 }
 
-fn write_prim_args(
-    w: &mut PayloadWriter,
-    kind: u8,
-    b: bool,
-    i: i64,
-    u: u64,
-    f: f64,
-    s: &str,
-) {
+fn write_prim_args(w: &mut PayloadWriter, kind: u8, b: bool, i: i64, u: u64, f: f64, s: &str) {
     w.write_u8(kind);
     w.write_bool(b);
     w.write_i64(i);
@@ -536,7 +548,9 @@ fn verify_negative_zero_changed(resp: &FourEnvResponses) -> Result<(), String> {
     let o_val = r_o.read_i64()?;
     r_o.ensure_exhausted()?;
     if o_tag != 3 || o_val != 0 {
-        return Err(format!("[csharp] 期待 tag=3, val=0 に対し tag={o_tag}, val={o_val}"));
+        return Err(format!(
+            "[csharp] 期待 tag=3, val=0 に対し tag={o_tag}, val={o_val}"
+        ));
     }
 
     let w = assert_dotrs_3env_equal(resp)?;
@@ -545,7 +559,9 @@ fn verify_negative_zero_changed(resp: &FourEnvResponses) -> Result<(), String> {
     let w_val = r_w.read_u64()?;
     r_w.ensure_exhausted()?;
     if w_tag != 2 || w_val != 0 {
-        return Err(format!("[dotrs] 期待 tag=2, val=0 に対し tag={w_tag}, val={w_val}"));
+        return Err(format!(
+            "[dotrs] 期待 tag=2, val=0 に対し tag={w_tag}, val={w_val}"
+        ));
     }
     Ok(())
 }

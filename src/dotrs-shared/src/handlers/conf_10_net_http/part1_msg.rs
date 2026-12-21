@@ -32,22 +32,44 @@ struct BadFloatDto {
     val: f64,
 }
 
-impl_json_struct!(BadFloatDto {
-    val: f64,
-});
+impl_json_struct!(BadFloatDto { val: f64 });
 
 /// `conf-10` 前半2（MultipartFormDataContent, StreamContent, HttpRequestMessage, HttpResponseMessage）を登録します。
 pub fn register(reg: &mut HandlerRegistry) {
-    reg.register("System.Net.Http.MultipartFormDataContent.Serialize", handle_multipart_serialize);
-    reg.register("System.Net.Http.MultipartFormDataContent.DotrsFeatures", handle_multipart_dotrs_features);
+    reg.register(
+        "System.Net.Http.MultipartFormDataContent.Serialize",
+        handle_multipart_serialize,
+    );
+    reg.register(
+        "System.Net.Http.MultipartFormDataContent.DotrsFeatures",
+        handle_multipart_dotrs_features,
+    );
 
-    reg.register("System.Net.Http.HttpRequestMessage.MethodParse", handle_request_method_parse);
-    reg.register("System.Net.Http.HttpRequestMessage.VersionFormat", handle_request_version_format);
-    reg.register("System.Net.Http.HttpRequestMessage.BuildAndMutate", handle_request_build_and_mutate);
-    reg.register("System.Net.Http.HttpRequestMessage.DotrsFeatures", handle_request_dotrs_features);
+    reg.register(
+        "System.Net.Http.HttpRequestMessage.MethodParse",
+        handle_request_method_parse,
+    );
+    reg.register(
+        "System.Net.Http.HttpRequestMessage.VersionFormat",
+        handle_request_version_format,
+    );
+    reg.register(
+        "System.Net.Http.HttpRequestMessage.BuildAndMutate",
+        handle_request_build_and_mutate,
+    );
+    reg.register(
+        "System.Net.Http.HttpRequestMessage.DotrsFeatures",
+        handle_request_dotrs_features,
+    );
 
-    reg.register("System.Net.Http.HttpResponseMessage.InspectAndEnsure", handle_response_inspect_and_ensure);
-    reg.register("System.Net.Http.HttpResponseMessage.DotrsFeatures", handle_response_dotrs_features);
+    reg.register(
+        "System.Net.Http.HttpResponseMessage.InspectAndEnsure",
+        handle_response_inspect_and_ensure,
+    );
+    reg.register(
+        "System.Net.Http.HttpResponseMessage.DotrsFeatures",
+        handle_response_dotrs_features,
+    );
 }
 
 fn err_http(e: HttpError) -> RpcOutcome {
@@ -156,7 +178,12 @@ fn handle_multipart_dotrs_features(reader: &mut PayloadReader<'_>) -> RpcOutcome
             if let Err(e) = mp.add_text("meta", "v1") {
                 return err_http(e);
             }
-            if let Err(e) = mp.add_bytes("raw", Some("a.bin"), Some("application/octet-stream"), [1u8, 2, 3].to_vec()) {
+            if let Err(e) = mp.add_bytes(
+                "raw",
+                Some("a.bin"),
+                Some("application/octet-stream"),
+                [1u8, 2, 3].to_vec(),
+            ) {
                 return err_http(e);
             }
             let stream = StreamContent::from_sized_reader(Cursor::new(b"stream-xyz".to_vec()), 10);
@@ -168,10 +195,11 @@ fn handle_multipart_dotrs_features(reader: &mut PayloadReader<'_>) -> RpcOutcome
             let replayable = sc.is_replayable();
             let ct = sc.content_type().unwrap_or("").to_string();
 
-            let req = match HttpRequestMessage::post("http://127.0.0.1:8080/up", HttpContent::empty()) {
-                Ok(r) => r.with_stream_content(sc),
-                Err(e) => return err_http(e),
-            };
+            let req =
+                match HttpRequestMessage::post("http://127.0.0.1:8080/up", HttpContent::empty()) {
+                    Ok(r) => r.with_stream_content(sc),
+                    Err(e) => return err_http(e),
+                };
             let mut out = Cursor::new(Vec::new());
             if let Err(e) = write_request(&mut out, &req, false) {
                 return err_http(e);
@@ -204,7 +232,8 @@ fn handle_multipart_dotrs_features(reader: &mut PayloadReader<'_>) -> RpcOutcome
                 Ok(m) => m,
                 Err(e) => return err_http(e),
             };
-            let stream = StreamContent::from_factory(|| Ok(Box::new(Cursor::new(b"rep".to_vec()))), Some(3));
+            let stream =
+                StreamContent::from_factory(|| Ok(Box::new(Cursor::new(b"rep".to_vec()))), Some(3));
             if let Err(e) = mp.add_stream("f", None, None, stream) {
                 return err_http(e);
             }
@@ -400,8 +429,14 @@ fn handle_request_build_and_mutate(reader: &mut PayloadReader<'_>) -> RpcOutcome
     let out_uri = req.uri().as_str().to_string();
     let out_version = format!("{}", req.version());
     let out_auth = req.headers().get("Authorization").map(ToString::to_string);
-    let out_ct = req.content().and_then(|c| c.content_type()).map(ToString::to_string);
-    let out_bytes = req.content().map(|c| c.as_bytes().to_vec()).unwrap_or_default();
+    let out_ct = req
+        .content()
+        .and_then(|c| c.content_type())
+        .map(ToString::to_string);
+    let out_bytes = req
+        .content()
+        .map(|c| c.as_bytes().to_vec())
+        .unwrap_or_default();
 
     RpcOutcome::ok_with(|w| {
         w.write_str(&out_method);
@@ -424,10 +459,11 @@ fn handle_request_dotrs_features(reader: &mut PayloadReader<'_>) -> RpcOutcome {
 
     match scenario {
         0 => {
-            let mut req = match HttpRequestMessage::post("http://example.com/x", HttpContent::text("mem")) {
-                Ok(r) => r,
-                Err(e) => return err_http(e),
-            };
+            let mut req =
+                match HttpRequestMessage::post("http://example.com/x", HttpContent::text("mem")) {
+                    Ok(r) => r,
+                    Err(e) => return err_http(e),
+                };
             let has_c1 = req.content().is_some();
             let has_s1 = req.stream_content().is_some();
             req = req.with_stream_content(StreamContent::from_reader(Cursor::new(b"s".to_vec())));
@@ -446,28 +482,37 @@ fn handle_request_dotrs_features(reader: &mut PayloadReader<'_>) -> RpcOutcome {
             if let Err(e) = mp_mem.add_text("k", "v") {
                 return err_http(e);
             }
-            let req_mp_mem = match HttpRequestMessage::post("http://example.com/m", HttpContent::empty())
-                .and_then(|r| r.with_multipart(mp_mem))
-            {
-                Ok(r) => r,
-                Err(e) => return err_http(e),
-            };
-            let mp_mem_is_content = req_mp_mem.content().is_some() && req_mp_mem.stream_content().is_none();
+            let req_mp_mem =
+                match HttpRequestMessage::post("http://example.com/m", HttpContent::empty())
+                    .and_then(|r| r.with_multipart(mp_mem))
+                {
+                    Ok(r) => r,
+                    Err(e) => return err_http(e),
+                };
+            let mp_mem_is_content =
+                req_mp_mem.content().is_some() && req_mp_mem.stream_content().is_none();
 
             let mut mp_stream = match MultipartFormDataContent::with_boundary("m2") {
                 Ok(m) => m,
                 Err(e) => return err_http(e),
             };
-            if let Err(e) = mp_stream.add_stream("f", None, None, StreamContent::from_reader(Cursor::new(b"x".to_vec()))) {
+            if let Err(e) = mp_stream.add_stream(
+                "f",
+                None,
+                None,
+                StreamContent::from_reader(Cursor::new(b"x".to_vec())),
+            ) {
                 return err_http(e);
             }
-            let req_mp_stream = match HttpRequestMessage::post("http://example.com/m", HttpContent::empty())
-                .and_then(|r| r.with_multipart(mp_stream))
-            {
-                Ok(r) => r,
-                Err(e) => return err_http(e),
-            };
-            let mp_stream_is_stream = req_mp_stream.stream_content().is_some() && req_mp_stream.content().is_none();
+            let req_mp_stream =
+                match HttpRequestMessage::post("http://example.com/m", HttpContent::empty())
+                    .and_then(|r| r.with_multipart(mp_stream))
+                {
+                    Ok(r) => r,
+                    Err(e) => return err_http(e),
+                };
+            let mp_stream_is_stream =
+                req_mp_stream.stream_content().is_some() && req_mp_stream.content().is_none();
 
             RpcOutcome::ok_with(|w| {
                 w.write_bool(has_c1 && !has_s1);
@@ -534,7 +579,11 @@ fn handle_response_inspect_and_ensure(reader: &mut PayloadReader<'_>) -> RpcOutc
         _ => return RpcOutcome::expected_error("未知のボディ種別です"),
     };
     let mut wire = Vec::new();
-    let head_line = format!("HTTP/1.1 {} {}\r\n", status.as_u16(), status.reason_phrase());
+    let head_line = format!(
+        "HTTP/1.1 {} {}\r\n",
+        status.as_u16(),
+        status.reason_phrase()
+    );
     wire.extend_from_slice(head_line.as_bytes());
     wire.extend_from_slice(format!("{header_name}: {header_val}\r\n").as_bytes());
     if let Some(ct) = content.content_type() {
@@ -570,7 +619,10 @@ fn handle_response_inspect_and_ensure(reader: &mut PayloadReader<'_>) -> RpcOutc
     let out_status = res_parsed.status_code().as_u16();
     let out_version = format!("{}", res_parsed.version());
     let is_success = res_parsed.is_success_status_code();
-    let out_header = res_parsed.headers().get(&header_name).map(ToString::to_string);
+    let out_header = res_parsed
+        .headers()
+        .get(&header_name)
+        .map(ToString::to_string);
     let out_ct = res_parsed.content().content_type().map(ToString::to_string);
     let out_bytes = res_parsed.bytes().to_vec();
 

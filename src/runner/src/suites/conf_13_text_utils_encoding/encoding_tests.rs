@@ -47,26 +47,48 @@ fn verify_changed_sjis_compat_encode(resp: &FourEnvResponses) -> Result<(), Stri
     }
     let p = verify_dotrs_three_ok(resp)?;
     let bytes = read_single_bytes(p)?;
-    check_eq("dotrs ShiftJis compat bytes", bytes, b"\x81\x60\x81\x7C".as_slice())
+    check_eq(
+        "dotrs ShiftJis compat bytes",
+        bytes,
+        b"\x81\x60\x81\x7C".as_slice(),
+    )
 }
 
 fn verify_changed_utf8bom_encode(resp: &FourEnvResponses) -> Result<(), String> {
     let orig = expect_orig_outcome(resp)?;
     if orig.status != RpcStatus::Ok {
-        return Err(format!("[csharp] Ok を期待しましたが {:?} でした", orig.status));
+        return Err(format!(
+            "[csharp] Ok を期待しましたが {:?} でした",
+            orig.status
+        ));
     }
-    check_eq("csharp bytes", read_single_bytes(&orig.payload)?, b"ABC".as_slice())?;
+    check_eq(
+        "csharp bytes",
+        read_single_bytes(&orig.payload)?,
+        b"ABC".as_slice(),
+    )?;
 
     let p = verify_dotrs_three_ok(resp)?;
-    check_eq("dotrs Utf8Bom bytes", read_single_bytes(p)?, b"\xEF\xBB\xBFABC".as_slice())
+    check_eq(
+        "dotrs Utf8Bom bytes",
+        read_single_bytes(p)?,
+        b"\xEF\xBB\xBFABC".as_slice(),
+    )
 }
 
 fn verify_changed_utf8_strip_bom_decode(resp: &FourEnvResponses) -> Result<(), String> {
     let orig = expect_orig_outcome(resp)?;
     if orig.status != RpcStatus::Ok {
-        return Err(format!("[csharp] Ok を期待しましたが {:?} でした", orig.status));
+        return Err(format!(
+            "[csharp] Ok を期待しましたが {:?} でした",
+            orig.status
+        ));
     }
-    check_eq("csharp string", read_single_str(&orig.payload)?, "\u{FEFF}ABC")?;
+    check_eq(
+        "csharp string",
+        read_single_str(&orig.payload)?,
+        "\u{FEFF}ABC",
+    )?;
 
     let p = verify_dotrs_three_ok(resp)?;
     check_eq("dotrs stripped string", read_single_str(p)?, "ABC")
@@ -122,19 +144,59 @@ pub(crate) fn register(reg: &mut SuiteRegistry) {
 
 fn register_metadata_and_resolution(reg: &mut SuiteRegistry) {
     let metas: &[(&str, u8, VerifyFn)] = &[
-        ("enc_meta_utf8", 0, |r| verify_meta(r, "utf-8", Some(65001), b"", false, false)),
-        ("enc_meta_utf8bom", 1, |r| verify_meta(r, "utf-8-bom", Some(65001), b"\xEF\xBB\xBF", false, false)),
-        ("enc_meta_utf16le", 2, |r| verify_meta(r, "utf-16le", Some(1200), b"\xFF\xFE", false, false)),
-        ("enc_meta_utf16be", 3, |r| verify_meta(r, "utf-16be", Some(1201), b"\xFE\xFF", false, false)),
-        ("enc_meta_utf32le", 4, |r| verify_meta(r, "utf-32le", Some(12000), b"\xFF\xFE\x00\x00", false, false)),
-        ("enc_meta_utf32be", 5, |r| verify_meta(r, "utf-32be", Some(12001), b"\x00\x00\xFE\xFF", false, false)),
-        ("enc_meta_ascii", 6, |r| verify_meta(r, "us-ascii", Some(20127), b"", true, false)),
-        ("enc_meta_latin1", 7, |r| verify_meta(r, "iso-8859-1", Some(28591), b"", true, false)),
-        ("enc_meta_sjis", 8, |r| verify_meta(r, "shift_jis", Some(932), b"", false, false)),
-        ("enc_meta_eucjp", 9, |r| verify_meta(r, "euc-jp", Some(51932), b"", false, false)),
-        ("enc_meta_iso2022jp", 10, |r| verify_meta(r, "iso-2022-jp", Some(50220), b"", false, false)),
-        ("enc_meta_cp930", 11, |r| verify_meta(r, "IBM930", Some(930), b"", false, true)),
-        ("enc_meta_cp939", 12, |r| verify_meta(r, "IBM939", Some(939), b"", false, true)),
+        ("enc_meta_utf8", 0, |r| {
+            verify_meta(r, "utf-8", Some(65001), b"", false, false)
+        }),
+        ("enc_meta_utf8bom", 1, |r| {
+            verify_meta(r, "utf-8-bom", Some(65001), b"\xEF\xBB\xBF", false, false)
+        }),
+        ("enc_meta_utf16le", 2, |r| {
+            verify_meta(r, "utf-16le", Some(1200), b"\xFF\xFE", false, false)
+        }),
+        ("enc_meta_utf16be", 3, |r| {
+            verify_meta(r, "utf-16be", Some(1201), b"\xFE\xFF", false, false)
+        }),
+        ("enc_meta_utf32le", 4, |r| {
+            verify_meta(
+                r,
+                "utf-32le",
+                Some(12000),
+                b"\xFF\xFE\x00\x00",
+                false,
+                false,
+            )
+        }),
+        ("enc_meta_utf32be", 5, |r| {
+            verify_meta(
+                r,
+                "utf-32be",
+                Some(12001),
+                b"\x00\x00\xFE\xFF",
+                false,
+                false,
+            )
+        }),
+        ("enc_meta_ascii", 6, |r| {
+            verify_meta(r, "us-ascii", Some(20127), b"", true, false)
+        }),
+        ("enc_meta_latin1", 7, |r| {
+            verify_meta(r, "iso-8859-1", Some(28591), b"", true, false)
+        }),
+        ("enc_meta_sjis", 8, |r| {
+            verify_meta(r, "shift_jis", Some(932), b"", false, false)
+        }),
+        ("enc_meta_eucjp", 9, |r| {
+            verify_meta(r, "euc-jp", Some(51932), b"", false, false)
+        }),
+        ("enc_meta_iso2022jp", 10, |r| {
+            verify_meta(r, "iso-2022-jp", Some(50220), b"", false, false)
+        }),
+        ("enc_meta_cp930", 11, |r| {
+            verify_meta(r, "IBM930", Some(930), b"", false, true)
+        }),
+        ("enc_meta_cp939", 12, |r| {
+            verify_meta(r, "IBM939", Some(939), b"", false, true)
+        }),
     ];
     for &(case_name, enc_id, verifier) in metas {
         reg.add_with_verifier(
@@ -151,13 +213,25 @@ fn register_metadata_and_resolution(reg: &mut SuiteRegistry) {
     let name_resolutions: &[(&str, bool, &str, u32, Option<u8>)] = &[
         ("enc_from_name_utf8", false, "utf-8", 0, Some(0)),
         ("enc_from_name_utf8bom_sig", false, "utf-8-sig", 0, Some(1)),
-        ("enc_from_name_win31j_trim_case", false, "  Windows-31J ", 0, Some(8)),
+        (
+            "enc_from_name_win31j_trim_case",
+            false,
+            "  Windows-31J ",
+            0,
+            Some(8),
+        ),
         ("enc_from_name_ucs2be", false, "ucs-2be", 0, Some(3)),
         ("enc_from_name_ibm930", false, "cp50930", 0, Some(11)),
         ("enc_from_name_ibm939", false, "IBM-939", 0, Some(12)),
         ("enc_from_name_empty_none", false, "   ", 0, None),
         ("enc_from_name_non_ascii_none", false, "日本語", 0, None),
-        ("enc_from_name_too_long_none", false, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", 0, None),
+        (
+            "enc_from_name_too_long_none",
+            false,
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            0,
+            None,
+        ),
         ("enc_from_cp_65001", true, "", 65001, Some(0)),
         ("enc_from_cp_1200", true, "", 1200, Some(2)),
         ("enc_from_cp_932", true, "", 932, Some(8)),
@@ -215,7 +289,11 @@ fn register_roundtrip_and_errors(reg: &mut SuiteRegistry) {
         ("enc_exact_utf32be_jp_emoji", 5, "ABC日本語😀"),
         ("enc_exact_ascii", 6, "Hello, ASCII 0123!"),
         ("enc_exact_latin1", 7, "Caf\u{00E9} \u{00FF}\u{00A9}"),
-        ("enc_exact_sjis_jp_halfkana_gaiji", 8, "ABCｱｲｳ漢字～㈱\u{E000}"),
+        (
+            "enc_exact_sjis_jp_halfkana_gaiji",
+            8,
+            "ABCｱｲｳ漢字～㈱\u{E000}",
+        ),
         ("enc_exact_eucjp_jp", 9, "ABCあいう漢字"),
         ("enc_exact_iso2022jp_jp", 10, "ABCあいう漢字XYZ"),
     ];
@@ -540,7 +618,11 @@ fn register_lossy_and_replace(reg: &mut SuiteRegistry) {
         },
         |resp| {
             let p = verify_dotrs_three_ok(resp)?;
-            check_eq("Cp930 lossy bytes", read_single_bytes(p)?, b"\xC1\x6F\xC2".as_slice())
+            check_eq(
+                "Cp930 lossy bytes",
+                read_single_bytes(p)?,
+                b"\xC1\x6F\xC2".as_slice(),
+            )
         },
     );
 

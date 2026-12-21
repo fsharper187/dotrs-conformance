@@ -304,7 +304,10 @@ pub(super) fn expect_ok<'a>(
 ) -> Result<&'a RpcOutcome, String> {
     match res {
         Ok(out) if out.status == RpcStatus::Ok => Ok(out),
-        Ok(out) => Err(format!("[{env}] Ok を期待しましたが {:?} でした", out.status)),
+        Ok(out) => Err(format!(
+            "[{env}] Ok を期待しましたが {:?} でした",
+            out.status
+        )),
         Err(e) => Err(format!("[{env}] 通信エラー: {e}")),
     }
 }
@@ -339,10 +342,14 @@ pub(super) fn assert_dotrs_3env_equal_ok<'a>(
     let g = expect_ok("dotrs-glibc", &resp.glibc)?;
     let m = expect_ok("dotrs-musl", &resp.musl)?;
     if g.payload != w.payload {
-        return Err(String::from("[dotrs-glibc] dotrs-win とペイロードが一致しません"));
+        return Err(String::from(
+            "[dotrs-glibc] dotrs-win とペイロードが一致しません",
+        ));
     }
     if m.payload != w.payload {
-        return Err(String::from("[dotrs-musl] dotrs-win とペイロードが一致しません"));
+        return Err(String::from(
+            "[dotrs-musl] dotrs-win とペイロードが一致しません",
+        ));
     }
     Ok(&w.payload)
 }
@@ -371,7 +378,9 @@ fn verify_sleep_negative_changed(resp: &FourEnvResponses) -> Result<(), String> 
 
     let payload = assert_dotrs_3env_equal_ok(resp)?;
     if !read_single_bool("dotrs", payload)? {
-        return Err(String::from("dotrs の負値 sleep が true を返しませんでした"));
+        return Err(String::from(
+            "dotrs の負値 sleep が true を返しませんでした",
+        ));
     }
     Ok(())
 }

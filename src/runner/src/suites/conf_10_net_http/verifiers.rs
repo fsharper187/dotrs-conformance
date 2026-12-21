@@ -32,10 +32,14 @@ fn check_dotrs_ok_equal(resp: &FourEnvResponses) -> Result<&[u8], String> {
     let g = check_ok_env("dotrs-glibc", &resp.glibc)?;
     let m = check_ok_env("dotrs-musl", &resp.musl)?;
     if g != w {
-        return Err(String::from("[dotrs-glibc] dotrs-win とペイロードが不一致です"));
+        return Err(String::from(
+            "[dotrs-glibc] dotrs-win とペイロードが不一致です",
+        ));
     }
     if m != w {
-        return Err(String::from("[dotrs-musl] dotrs-win とペイロードが不一致です"));
+        return Err(String::from(
+            "[dotrs-musl] dotrs-win とペイロードが不一致です",
+        ));
     }
     Ok(w)
 }
@@ -73,11 +77,7 @@ pub fn verify_headers_dotrs_order_and_utf8(resp: &FourEnvResponses) -> Result<()
             "len/HeaderValues 不一致: len={len_after_set}, count={clone_count}, first={first_val}"
         ));
     }
-    let expected = [
-        "X-A=replaced",
-        "X-B=2",
-        "X-Utf8=日本語\tOK",
-    ];
+    let expected = ["X-A=replaced", "X-B=2", "X-Utf8=日本語\tOK"];
     if pairs.len() != expected.len() {
         return Err(format!("ヘッダーペア数が不一致です: {}", pairs.len()));
     }
@@ -203,7 +203,9 @@ fn check_multipart_payload(env: &str, bytes: &[u8], expect_quoted: bool) -> Resu
         "multipart/form-data; boundary=conf-b1"
     };
     if ct != expected_ct || count != 2 {
-        return Err(format!("[{env}] Content-Type/part数不一致: ct={ct}, count={count}"));
+        return Err(format!(
+            "[{env}] Content-Type/part数不一致: ct={ct}, count={count}"
+        ));
     }
     if !contains_bytes(&body, b"--conf-b1\r\n")
         || !body.ends_with(b"--conf-b1--\r\n")
@@ -252,7 +254,9 @@ pub fn verify_multipart_dotrs_stream_sized(resp: &FourEnvResponses) -> Result<()
     r.ensure_exhausted()?;
 
     if len_opt.is_none() || replayable || ct != "multipart/form-data; boundary=stream-mp-1" {
-        return Err(format!("ストリームマルチパート属性不正: len={len_opt:?}, replay={replayable}"));
+        return Err(format!(
+            "ストリームマルチパート属性不正: len={len_opt:?}, replay={replayable}"
+        ));
     }
     if !contains_bytes(&wire, b"stream-xyz")
         || !contains_bytes(&wire, b"--stream-mp-1--\r\n")
@@ -282,7 +286,9 @@ pub fn verify_multipart_dotrs_stream_factory(resp: &FourEnvResponses) -> Result<
     let len_opt = r.read_option(|x| x.read_u64())?;
     r.ensure_exhausted()?;
     if !replayable || len_opt.unwrap_or(0) <= 3 {
-        return Err(format!("from_factory マルチパート属性不正: replay={replayable}, len={len_opt:?}"));
+        return Err(format!(
+            "from_factory マルチパート属性不正: replay={replayable}, len={len_opt:?}"
+        ));
     }
     Ok(())
 }
@@ -307,7 +313,9 @@ pub fn verify_request_dotrs_mutual_exclusion(resp: &FourEnvResponses) -> Result<
     let mut r = PayloadReader::new(payload);
     for idx in 0..6 {
         if !r.read_bool()? {
-            return Err(format!("HttpRequestMessage 排他/マルチパート条件 {idx} が偽です"));
+            return Err(format!(
+                "HttpRequestMessage 排他/マルチパート条件 {idx} が偽です"
+            ));
         }
     }
     r.ensure_exhausted()?;
@@ -331,7 +339,9 @@ pub fn verify_response_dotrs_status_and_error(resp: &FourEnvResponses) -> Result
     r.ensure_exhausted()?;
 
     if disp_ok != "200 OK" || disp_418 != "418" || !is_c || !is_cc || sc != 404 || !io_c {
-        return Err(format!("HttpResponseMessage/HttpError 属性不一致: {disp_ok} / {disp_418} / {sc}"));
+        return Err(format!(
+            "HttpResponseMessage/HttpError 属性不一致: {disp_ok} / {disp_418} / {sc}"
+        ));
     }
     Ok(())
 }
@@ -348,7 +358,15 @@ pub fn verify_wire_req_sync_get(resp: &FourEnvResponses) -> Result<(), String> {
     let host = r.read_string()?;
     let trace = r.read_string()?;
     r.ensure_exhausted()?;
-    if m != "GET" || t != "/items?a=1" || !v11 || ftag != 0 || flen != 0 || !ka || host != "example.com:8080" || trace != "t1" {
+    if m != "GET"
+        || t != "/items?a=1"
+        || !v11
+        || ftag != 0
+        || flen != 0
+        || !ka
+        || host != "example.com:8080"
+        || trace != "t1"
+    {
         return Err(format!("Wire GET 不一致: {m} {t} host={host}"));
     }
     Ok(())
@@ -364,7 +382,13 @@ pub fn verify_wire_req_sync_post(resp: &FourEnvResponses) -> Result<(), String> 
     let ct = r.read_string()?;
     let rest = r.read_bytes()?.to_vec();
     r.ensure_exhausted()?;
-    if m != "POST" || t != "/submit" || ftag != 1 || flen != 10 || ct != "text/plain; charset=utf-8" || rest != b"hello-post" {
+    if m != "POST"
+        || t != "/submit"
+        || ftag != 1
+        || flen != 10
+        || ct != "text/plain; charset=utf-8"
+        || rest != b"hello-post"
+    {
         return Err(format!("Wire POST 不一致: {m} {t} flen={flen}"));
     }
     Ok(())
@@ -530,7 +554,9 @@ pub fn verify_client_redirect_limit_changed(resp: &FourEnvResponses) -> Result<(
     let status = r.read_u16()?;
     r.ensure_exhausted()?;
     if status != 302 {
-        return Err(format!("[csharp] 上限超過時の応答ステータス不一致: {status}"));
+        return Err(format!(
+            "[csharp] 上限超過時の応答ステータス不一致: {status}"
+        ));
     }
     verify_dotrs_expected_error(resp)
 }
@@ -602,7 +628,9 @@ pub fn verify_client_dotrs_retry(resp: &FourEnvResponses) -> Result<(), String> 
         || post_att != 3
         || replay_res != "ok-attempt=3:replay"
     {
-        return Err(format!("リトライ検証失敗: {get_res}, {post_no_att}, {post_att}, {replay_res}"));
+        return Err(format!(
+            "リトライ検証失敗: {get_res}, {post_no_att}, {post_att}, {replay_res}"
+        ));
     }
     Ok(())
 }
@@ -626,7 +654,9 @@ pub fn verify_client_dotrs_decoder_ok(resp: &FourEnvResponses) -> Result<(), Str
         || unk_ce != "x-unknown"
         || unk_body != b"raw-pass"
     {
-        return Err(format!("ContentDecoder 検証失敗: decoded={decoded}, ae={saw_ae}"));
+        return Err(format!(
+            "ContentDecoder 検証失敗: decoded={decoded}, ae={saw_ae}"
+        ));
     }
     Ok(())
 }

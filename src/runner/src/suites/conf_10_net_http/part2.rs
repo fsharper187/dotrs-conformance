@@ -126,16 +126,40 @@ pub fn register(reg: &mut SuiteRegistry) {
     );
 
     let wire_err_names = [
-        (0u8, "TEとContentLength併用スマグリング拒否", "Transfer-Encoding + Content-Length"),
+        (
+            0u8,
+            "TEとContentLength併用スマグリング拒否",
+            "Transfer-Encoding + Content-Length",
+        ),
         (1, "矛盾ContentLengthヘッダ拒否", "Content-Length: 5 & 10"),
         (2, "未知TransferEncoding拒否", "Transfer-Encoding: compress"),
         (3, "ヘッダ上限超過拒否", "max_response_headers_bytes=32"),
-        (4, "固定長ボディ上限超過拒否", "max_response_body_bytes=8 (CL=12)"),
-        (5, "チャンクボディ上限超過拒否", "max_response_body_bytes=8 (chunk=9)"),
+        (
+            4,
+            "固定長ボディ上限超過拒否",
+            "max_response_body_bytes=8 (CL=12)",
+        ),
+        (
+            5,
+            "チャンクボディ上限超過拒否",
+            "max_response_body_bytes=8 (chunk=9)",
+        ),
         (6, "空EOF接続切断検出", "ConnectionClosed"),
-        (7, "StreamContent固定長不足読み取り拒否", "宣言10 bytes / 実体3 bytes"),
-        (8, "StreamContent固定長超過読み取り拒否", "宣言4 bytes / 実体10 bytes"),
-        (9, "長さ不明StreamContentとCL併用拒否", "from_reader + Content-Length"),
+        (
+            7,
+            "StreamContent固定長不足読み取り拒否",
+            "宣言10 bytes / 実体3 bytes",
+        ),
+        (
+            8,
+            "StreamContent固定長超過読み取り拒否",
+            "宣言4 bytes / 実体10 bytes",
+        ),
+        (
+            9,
+            "長さ不明StreamContentとCL併用拒否",
+            "from_reader + Content-Length",
+        ),
     ];
     for (code, cname, summary) in wire_err_names {
         reg.add_with_verifier(

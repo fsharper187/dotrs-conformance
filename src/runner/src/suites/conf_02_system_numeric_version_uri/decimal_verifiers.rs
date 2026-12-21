@@ -182,7 +182,9 @@ pub fn verify_checked_rem_zero(resp: &FourEnvResponses) -> Result<(), String> {
     let o_text = ro.read_str()?;
     ro.ensure_exhausted()?;
     if o_text != "0" && o_text != "0.0" {
-        return Err(format!("[csharp] MAX % 0.1 結果がゼロではありません: {o_text}"));
+        return Err(format!(
+            "[csharp] MAX % 0.1 結果がゼロではありません: {o_text}"
+        ));
     }
 
     let payload = ensure_dotrs_three_ok(resp)?;
@@ -191,7 +193,9 @@ pub fn verify_checked_rem_zero(resp: &FourEnvResponses) -> Result<(), String> {
     let d_text = r.read_str()?;
     r.ensure_exhausted()?;
     if d_text != "0" && d_text != "0.0" {
-        return Err(format!("[dotrs] MAX % 0.1 結果がゼロではありません: {d_text}"));
+        return Err(format!(
+            "[dotrs] MAX % 0.1 結果がゼロではありません: {d_text}"
+        ));
     }
     Ok(())
 }
@@ -232,7 +236,9 @@ pub fn verify_from_f64_0_1(resp: &FourEnvResponses) -> Result<(), String> {
     let o_text = ro.read_str()?;
     ro.ensure_exhausted()?;
     if !o_text.starts_with("0.1") {
-        return Err(format!("[csharp] (decimal)0.1d が 0.1 近似値ではありません: {o_text}"));
+        return Err(format!(
+            "[csharp] (decimal)0.1d が 0.1 近似値ではありません: {o_text}"
+        ));
     }
 
     let payload = ensure_dotrs_three_ok(resp)?;

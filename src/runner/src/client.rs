@@ -69,7 +69,9 @@ impl PendingSlot {
                 return res;
             }
             if waited_ms >= max_wait_ms {
-                return Err(format!("RPC 応答待機がタイムアウトしました ({max_wait_ms}ms)"));
+                return Err(format!(
+                    "RPC 応答待機がタイムアウトしました ({max_wait_ms}ms)"
+                ));
             }
             let (next_guard, wait_res) = self.condvar.wait_timeout(guard, step);
             guard = next_guard;
@@ -321,7 +323,9 @@ fn build_launch_info(kind: ServerKind, repo_root: &PathBuf) -> Result<ProcessSta
             if File::exists(&exe) {
                 ProcessStartInfo::new(exe.as_str())
             } else if File::exists(&dll) {
-                ProcessStartInfo::new("dotnet").arg("exec").arg(dll.as_str())
+                ProcessStartInfo::new("dotnet")
+                    .arg("exec")
+                    .arg(dll.as_str())
             } else {
                 return Err(String::from(
                     "C# サーバーバイナリ（DotrsConformanceOriginal.exe / .dll）が見つかりません。先にビルドを実行してください",
@@ -402,7 +406,10 @@ impl ServerPool {
                 let res = RpcClient::spawn(kind, &root);
                 *slot.lock() = Some(res);
             }) else {
-                return Err(format!("[{}] 起動スレッドの作成に失敗しました", kind.label()));
+                return Err(format!(
+                    "[{}] 起動スレッドの作成に失敗しました",
+                    kind.label()
+                ));
             };
             handles.push(h);
         }

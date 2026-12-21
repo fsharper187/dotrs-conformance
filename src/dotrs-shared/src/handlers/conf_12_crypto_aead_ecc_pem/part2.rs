@@ -417,7 +417,10 @@ fn handle_secp256k1_dotrs_ext(reader: &mut PayloadReader<'_>) -> RpcOutcome {
             let high_rejected = !high_sig.is_low_s()
                 && vk.verify(b2, &high_sig).err().map(|e| e.kind())
                     == Some(CryptoErrorKind::SignatureVerificationFailed)
-                && vk.verify_prehashed(&digest, &high_sig).err().map(|e| e.kind())
+                && vk
+                    .verify_prehashed(&digest, &high_sig)
+                    .err()
+                    .map(|e| e.kind())
                     == Some(CryptoErrorKind::SignatureVerificationFailed)
                 && high_sig.normalize_s() == sig1
                 && vk.verify(b2, &high_sig.normalize_s()).is_ok();
@@ -433,7 +436,10 @@ fn handle_secp256k1_dotrs_ext(reader: &mut PayloadReader<'_>) -> RpcOutcome {
                 && parsed_d == sig1
                 && vk.verify(b2, &sig1).is_ok()
                 && vk.verify_prehashed(&digest, &sig1).is_ok()
-                && vk.verify(b"tampered-secp256k1", &sig1).err().map(|e| e.kind())
+                && vk
+                    .verify(b"tampered-secp256k1", &sig1)
+                    .err()
+                    .map(|e| e.kind())
                     == Some(CryptoErrorKind::SignatureVerificationFailed)
                 && high_rejected;
 

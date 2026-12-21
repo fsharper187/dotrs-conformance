@@ -154,7 +154,9 @@ fn handle_temp_file_ops(reader: &mut PayloadReader<'_>) -> RpcOutcome {
             let content = File::read_all_bytes(&kept)?;
             File::delete(&kept)?;
             if content != b"KEPT_DATA" || File::exists(&kept) {
-                return Ok(RpcOutcome::expected_error("TempFile::keep 検証に失敗しました"));
+                return Ok(RpcOutcome::expected_error(
+                    "TempFile::keep 検証に失敗しました",
+                ));
             }
             Ok(RpcOutcome::ok_with(|w| w.write_bool(true)))
         }
@@ -275,9 +277,9 @@ fn handle_polling_watcher_ops(reader: &mut PayloadReader<'_>) -> RpcOutcome {
             let f2 = dir.path().join("renamed.txt");
             File::write_all_text(&f1, "v1")?;
             let ev_create = watcher.poll_events()?;
-            let created_ok = ev_create.iter().any(|e| {
-                e.kind == WatchEventKind::Created && e.path == f1 && e.old_path.is_none()
-            });
+            let created_ok = ev_create
+                .iter()
+                .any(|e| e.kind == WatchEventKind::Created && e.path == f1 && e.old_path.is_none());
 
             File::write_all_text(&f1, "v1_modified_longer")?;
             let ev_mod = watcher.poll_events()?;
@@ -339,8 +341,8 @@ fn handle_polling_watcher_ops(reader: &mut PayloadReader<'_>) -> RpcOutcome {
             Ok(RpcOutcome::ok_with(|w| w.write_bool(true)))
         }
         2 => {
-            let opts = PollingWatcherOptions::new()
-                .with_settle_time(Some(TimeSpan::from_millis(30)));
+            let opts =
+                PollingWatcherOptions::new().with_settle_time(Some(TimeSpan::from_millis(30)));
             let mut watcher = PollingWatcher::create(dir.path(), opts)?;
 
             let p_keep = dir.path().join("settled.txt");
@@ -382,11 +384,9 @@ fn handle_polling_watcher_ops(reader: &mut PayloadReader<'_>) -> RpcOutcome {
                     sleep_ms(15);
                     let _ = File::write_all_text(&target_bg, "async");
                 });
-                let (ev_res, ()) = Task::when_all(
-                    watcher.next_events_async(TimeSpan::from_millis(10)),
-                    writer,
-                )
-                .await;
+                let (ev_res, ()) =
+                    Task::when_all(watcher.next_events_async(TimeSpan::from_millis(10)), writer)
+                        .await;
                 ev_res
             })?;
 
@@ -402,9 +402,8 @@ fn handle_polling_watcher_ops(reader: &mut PayloadReader<'_>) -> RpcOutcome {
             let cts = CancellationTokenSource::new();
             let token = cts.token();
             cts.cancel_after_ms(20);
-            let cancel_res = block_on(
-                watcher.next_events_with_token_async(TimeSpan::from_millis(200), &token),
-            );
+            let cancel_res =
+                block_on(watcher.next_events_with_token_async(TimeSpan::from_millis(200), &token));
             let canceled_ok = cancel_res
                 .err()
                 .is_some_and(|e| e.kind() == IoErrorKind::OperationCanceled);

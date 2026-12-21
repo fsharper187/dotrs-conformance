@@ -10,8 +10,14 @@ use crate::protocol::{PayloadReader, RpcOutcome};
 use crate::server::HandlerRegistry;
 
 pub(crate) fn register(reg: &mut HandlerRegistry) {
-    reg.register("System.Text.EncodingReader.ReadChunked", handle_reader_read_chunked);
-    reg.register("System.Text.EncodingWriter.WriteChunked", handle_writer_write_chunked);
+    reg.register(
+        "System.Text.EncodingReader.ReadChunked",
+        handle_reader_read_chunked,
+    );
+    reg.register(
+        "System.Text.EncodingWriter.WriteChunked",
+        handle_writer_write_chunked,
+    );
     reg.register(
         "System.Text.EncodingWriter.PartialAndFlushBehavior",
         handle_writer_partial_and_flush,
@@ -27,7 +33,11 @@ impl<'a> ChunkedSliceReader<'a> {
     const fn new(data: &'a [u8], max_chunk: usize) -> Self {
         Self {
             rest: data,
-            max_chunk: if max_chunk == 0 { usize::MAX } else { max_chunk },
+            max_chunk: if max_chunk == 0 {
+                usize::MAX
+            } else {
+                max_chunk
+            },
         }
     }
 
@@ -159,7 +169,9 @@ fn handle_reader_read_chunked(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         }
         match String::from_utf8(out_bytes) {
             Ok(s) => s,
-            Err(_) => return RpcOutcome::fatal("EncodingReader::read が不正な UTF-8 を出力しました"),
+            Err(_) => {
+                return RpcOutcome::fatal("EncodingReader::read が不正な UTF-8 を出力しました");
+            }
         }
     };
 
@@ -223,7 +235,9 @@ fn handle_writer_write_chunked(reader: &mut PayloadReader<'_>) -> RpcOutcome {
     for (idx, chunk) in chunks.iter().enumerate() {
         if use_write_str {
             let Ok(text) = core::str::from_utf8(chunk) else {
-                return RpcOutcome::expected_error("write_str 用チャンクが有効な UTF-8 ではありません");
+                return RpcOutcome::expected_error(
+                    "write_str 用チャンクが有効な UTF-8 ではありません",
+                );
             };
             if let Err(err) = enc_writer.write_str(text) {
                 return RpcOutcome::expected_error(&format!("{err}"));

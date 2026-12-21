@@ -190,10 +190,8 @@ fn handle_csv_reader_parse(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         .with_trim_whitespace(trim_whitespace)
         .with_flexible_column_count(flexible_column_count);
 
-    let is_default_opts = delimiter == b','
-        && has_headers
-        && !trim_whitespace
-        && !flexible_column_count;
+    let is_default_opts =
+        delimiter == b',' && has_headers && !trim_whitespace && !flexible_column_count;
 
     match reader_mode {
         0 => {
@@ -214,7 +212,9 @@ fn handle_csv_reader_parse(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         }
         3 => {
             let Ok(text) = core::str::from_utf8(input) else {
-                return RpcOutcome::fatal("reader_mode=3 (from_str_slice) には有効な UTF-8 が必要です");
+                return RpcOutcome::fatal(
+                    "reader_mode=3 (from_str_slice) には有効な UTF-8 が必要です",
+                );
             };
             let csv_reader = CsvReader::from_str_slice(text, opts);
             run_csv_reader(csv_reader, read_headers_first)
@@ -268,7 +268,8 @@ fn handle_csv_reader_record_ops(reader: &mut PayloadReader<'_>) -> RpcOutcome {
                     && ref_into_vec.as_slice() == rec.as_slice()
                     && owned_vec.as_slice() == rec.as_slice();
 
-                let flags_ok = oob_none && try_get_oob_not_found && try_get_0_ok && missing_hdr_none;
+                let flags_ok =
+                    oob_none && try_get_oob_not_found && try_get_0_ok && missing_hdr_none;
                 row_summaries.push((len, is_empty, first_ok, by_hdr_name, flags_ok, slice_match));
             }
             Ok(false) => break,
@@ -360,7 +361,8 @@ fn handle_csv_writer_write(reader: &mut PayloadReader<'_>) -> RpcOutcome {
     }
 
     if fail_after_bytes != u32::MAX {
-        let mut writer = CsvWriter::with_options(LimitedWriter::new(fail_after_bytes as usize), opts);
+        let mut writer =
+            CsvWriter::with_options(LimitedWriter::new(fail_after_bytes as usize), opts);
         if let Some(ref hdr) = headers
             && let Err(e) = writer.write_record(hdr)
         {
@@ -488,7 +490,9 @@ fn handle_csv_writer_round_trip(reader: &mut PayloadReader<'_>) -> RpcOutcome {
     RpcOutcome::ok_with(|w| {
         w.write_bytes(&bytes);
         w.write_option(parsed_hdr.as_ref(), |pw, h| pw.write_string_array(h));
-        w.write_array(&parsed_rows, |pw, rec| pw.write_string_array(rec.as_slice()));
+        w.write_array(&parsed_rows, |pw, rec| {
+            pw.write_string_array(rec.as_slice())
+        });
     })
 }
 

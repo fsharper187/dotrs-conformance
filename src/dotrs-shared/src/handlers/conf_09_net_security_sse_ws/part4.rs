@@ -273,77 +273,78 @@ fn handle_ws_client_round_trip(reader: &mut PayloadReader<'_>) -> RpcOutcome {
     }
 
     let uri = format!("ws://127.0.0.1:{port}/ws");
-    let cli_res: Result<(Option<String>, Option<String>, Option<Vec<u8>>, bool), String> = if is_async {
-        block_on(async {
-            let mut ws = ClientWebSocket::connect_with_options_async(&uri, &opts)
-                .await
-                .map_err(|e| format!("{e}"))?;
-            if server_send_ping.is_some() {
-                match ws.receive_async().await.map_err(|e| format!("{e}"))? {
-                    WebSocketMessage::Text(ref t) if t == "ping-after" => {}
-                    _ => return Err(String::from("Ping 後メッセージ不一致")),
+    let cli_res: Result<(Option<String>, Option<String>, Option<Vec<u8>>, bool), String> =
+        if is_async {
+            block_on(async {
+                let mut ws = ClientWebSocket::connect_with_options_async(&uri, &opts)
+                    .await
+                    .map_err(|e| format!("{e}"))?;
+                if server_send_ping.is_some() {
+                    match ws.receive_async().await.map_err(|e| format!("{e}"))? {
+                        WebSocketMessage::Text(ref t) if t == "ping-after" => {}
+                        _ => return Err(String::from("Ping 後メッセージ不一致")),
+                    }
                 }
-            }
-            let recv_text = if let Some(ref st) = send_text {
-                ws.send_text_async(st).await.map_err(|e| format!("{e}"))?;
-                match ws.receive_async().await.map_err(|e| format!("{e}"))? {
-                    WebSocketMessage::Text(t) => Some(t),
-                    _ => return Err(String::from("Text 応答期待失敗")),
+                let recv_text = if let Some(ref st) = send_text {
+                    ws.send_text_async(st).await.map_err(|e| format!("{e}"))?;
+                    match ws.receive_async().await.map_err(|e| format!("{e}"))? {
+                        WebSocketMessage::Text(t) => Some(t),
+                        _ => return Err(String::from("Text 応答期待失敗")),
+                    }
+                } else {
+                    None
+                };
+                let recv_bin = if let Some(ref sb) = send_binary {
+                    ws.send_binary_async(sb).await.map_err(|e| format!("{e}"))?;
+                    match ws.receive_async().await.map_err(|e| format!("{e}"))? {
+                        WebSocketMessage::Binary(b) => Some(b),
+                        _ => return Err(String::from("Binary 応答期待失敗")),
+                    }
+                } else {
+                    None
+                };
+                let neg_proto = ws.subprotocol().map(ToString::to_string);
+                ws.close_async(WebSocketCloseStatus::NormalClosure, "done")
+                    .await
+                    .map_err(|e| format!("{e}"))?;
+                let closed_ok = ws.state() == WebSocketState::Closed;
+                Ok((neg_proto, recv_text, recv_bin, closed_ok))
+            })
+        } else {
+            (|| {
+                let mut ws = ClientWebSocket::connect_with_options(&uri, &opts)
+                    .map_err(|e| format!("{e}"))?;
+                if server_send_ping.is_some() {
+                    match ws.receive().map_err(|e| format!("{e}"))? {
+                        WebSocketMessage::Text(ref t) if t == "ping-after" => {}
+                        _ => return Err(String::from("Ping 後メッセージ不一致")),
+                    }
                 }
-            } else {
-                None
-            };
-            let recv_bin = if let Some(ref sb) = send_binary {
-                ws.send_binary_async(sb).await.map_err(|e| format!("{e}"))?;
-                match ws.receive_async().await.map_err(|e| format!("{e}"))? {
-                    WebSocketMessage::Binary(b) => Some(b),
-                    _ => return Err(String::from("Binary 応答期待失敗")),
-                }
-            } else {
-                None
-            };
-            let neg_proto = ws.subprotocol().map(ToString::to_string);
-            ws.close_async(WebSocketCloseStatus::NormalClosure, "done")
-                .await
-                .map_err(|e| format!("{e}"))?;
-            let closed_ok = ws.state() == WebSocketState::Closed;
-            Ok((neg_proto, recv_text, recv_bin, closed_ok))
-        })
-    } else {
-        (|| {
-            let mut ws = ClientWebSocket::connect_with_options(&uri, &opts)
-                .map_err(|e| format!("{e}"))?;
-            if server_send_ping.is_some() {
-                match ws.receive().map_err(|e| format!("{e}"))? {
-                    WebSocketMessage::Text(ref t) if t == "ping-after" => {}
-                    _ => return Err(String::from("Ping 後メッセージ不一致")),
-                }
-            }
-            let recv_text = if let Some(ref st) = send_text {
-                ws.send_text(st).map_err(|e| format!("{e}"))?;
-                match ws.receive().map_err(|e| format!("{e}"))? {
-                    WebSocketMessage::Text(t) => Some(t),
-                    _ => return Err(String::from("Text 応答期待失敗")),
-                }
-            } else {
-                None
-            };
-            let recv_bin = if let Some(ref sb) = send_binary {
-                ws.send_binary(sb).map_err(|e| format!("{e}"))?;
-                match ws.receive().map_err(|e| format!("{e}"))? {
-                    WebSocketMessage::Binary(b) => Some(b),
-                    _ => return Err(String::from("Binary 応答期待失敗")),
-                }
-            } else {
-                None
-            };
-            let neg_proto = ws.subprotocol().map(ToString::to_string);
-            ws.close(WebSocketCloseStatus::NormalClosure, "done")
-                .map_err(|e| format!("{e}"))?;
-            let closed_ok = ws.state() == WebSocketState::Closed;
-            Ok((neg_proto, recv_text, recv_bin, closed_ok))
-        })()
-    };
+                let recv_text = if let Some(ref st) = send_text {
+                    ws.send_text(st).map_err(|e| format!("{e}"))?;
+                    match ws.receive().map_err(|e| format!("{e}"))? {
+                        WebSocketMessage::Text(t) => Some(t),
+                        _ => return Err(String::from("Text 応答期待失敗")),
+                    }
+                } else {
+                    None
+                };
+                let recv_bin = if let Some(ref sb) = send_binary {
+                    ws.send_binary(sb).map_err(|e| format!("{e}"))?;
+                    match ws.receive().map_err(|e| format!("{e}"))? {
+                        WebSocketMessage::Binary(b) => Some(b),
+                        _ => return Err(String::from("Binary 応答期待失敗")),
+                    }
+                } else {
+                    None
+                };
+                let neg_proto = ws.subprotocol().map(ToString::to_string);
+                ws.close(WebSocketCloseStatus::NormalClosure, "done")
+                    .map_err(|e| format!("{e}"))?;
+                let closed_ok = ws.state() == WebSocketState::Closed;
+                Ok((neg_proto, recv_text, recv_bin, closed_ok))
+            })()
+        };
 
     let (neg_proto, recv_text, recv_bin, closed_ok) = match cli_res {
         Ok(v) => v,
@@ -355,10 +356,11 @@ fn handle_ws_client_round_trip(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         }
     };
 
-    let (srv_hdr, auto_pong_ok) = match join_result(server_thread, &srv_slot, "WS サーバースレッド異常終了") {
-        Ok(v) => v,
-        Err(out) => return out,
-    };
+    let (srv_hdr, auto_pong_ok) =
+        match join_result(server_thread, &srv_slot, "WS サーバースレッド異常終了") {
+            Ok(v) => v,
+            Err(out) => return out,
+        };
 
     RpcOutcome::ok_with(|w| {
         w.write_option(neg_proto.as_ref(), |pw, s| pw.write_str(s.as_str()));
@@ -420,15 +422,20 @@ fn handle_ws_client_close_handshake(reader: &mut PayloadReader<'_>) -> RpcOutcom
                     ws_recv_msg(&mut tcp, &mut dec_codec)?
                 {
                     let mut wire = Vec::new();
-                    srv_codec
-                        .encode_close(Some((WebSocketCloseStatus::NormalClosure, "srv-ack")), &mut wire)?;
+                    srv_codec.encode_close(
+                        Some((WebSocketCloseStatus::NormalClosure, "srv-ack")),
+                        &mut wire,
+                    )?;
                     ws_send_wire(&mut tcp, &wire)?;
                     return Ok((st.as_u16(), reason));
                 }
                 Ok((0, String::new()))
             } else if mode == 1 {
                 let mut wire = Vec::new();
-                srv_codec.encode_close(Some((WebSocketCloseStatus::GoingAway, "srv-bye")), &mut wire)?;
+                srv_codec.encode_close(
+                    Some((WebSocketCloseStatus::GoingAway, "srv-bye")),
+                    &mut wire,
+                )?;
                 ws_send_wire(&mut tcp, &wire)?;
                 if let WebSocketMessage::Close(Some((st, reason))) =
                     ws_recv_msg(&mut tcp, &mut dec_codec)?
@@ -442,8 +449,10 @@ fn handle_ws_client_close_handshake(reader: &mut PayloadReader<'_>) -> RpcOutcom
                 {
                     let mut wire = Vec::new();
                     srv_codec.encode_text("tail-msg", &mut wire)?;
-                    srv_codec
-                        .encode_close(Some((WebSocketCloseStatus::NormalClosure, "srv-tail")), &mut wire)?;
+                    srv_codec.encode_close(
+                        Some((WebSocketCloseStatus::NormalClosure, "srv-tail")),
+                        &mut wire,
+                    )?;
                     ws_send_wire(&mut tcp, &wire)?;
                     return Ok((st.as_u16(), reason));
                 }
@@ -670,7 +679,8 @@ fn handle_ws_client_wss_round_trip(reader: &mut PayloadReader<'_>) -> RpcOutcome
     }
     let closed_ok = ws.state() == WebSocketState::Closed;
 
-    if let Err(out) = join_result(server_thread, &srv_slot, "WSS サーバースレッド異常終了") {
+    if let Err(out) = join_result(server_thread, &srv_slot, "WSS サーバースレッド異常終了")
+    {
         return out;
     }
 

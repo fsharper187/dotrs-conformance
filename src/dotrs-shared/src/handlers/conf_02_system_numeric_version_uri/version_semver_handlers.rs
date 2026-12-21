@@ -6,14 +6,23 @@ use crate::protocol::{PayloadReader, PayloadWriter, RpcOutcome};
 use crate::server::HandlerRegistry;
 
 pub fn register(reg: &mut HandlerRegistry) {
-    reg.register("System.Version.ParseNormalized", handle_version_parse_normalized);
+    reg.register(
+        "System.Version.ParseNormalized",
+        handle_version_parse_normalized,
+    );
     reg.register("System.Version.RawParts", handle_version_raw_parts);
     reg.register("System.Version.Construct", handle_version_construct);
     reg.register("System.Version.Compare", handle_version_compare);
-    reg.register("System.Version.DotrsParseDetail", handle_version_dotrs_detail);
+    reg.register(
+        "System.Version.DotrsParseDetail",
+        handle_version_dotrs_detail,
+    );
 
     reg.register("System.SemVer.Parse", handle_semver_parse);
-    reg.register("System.SemVer.BuildAndInspect", handle_semver_build_and_inspect);
+    reg.register(
+        "System.SemVer.BuildAndInspect",
+        handle_semver_build_and_inspect,
+    );
     reg.register("System.SemVer.Compare", handle_semver_compare);
     reg.register("System.SemVer.SortList", handle_semver_sort_list);
 }
@@ -85,7 +94,9 @@ fn handle_version_construct(reader: &mut PayloadReader<'_>) -> RpcOutcome {
             Version::new(maj, min)
         }
         [p0, p1, p2] => {
-            let (Ok(maj), Ok(min), Ok(bld)) = (u32::try_from(*p0), u32::try_from(*p1), u32::try_from(*p2)) else {
+            let (Ok(maj), Ok(min), Ok(bld)) =
+                (u32::try_from(*p0), u32::try_from(*p1), u32::try_from(*p2))
+            else {
                 return RpcOutcome::expected_error("NegativeVersionComponent");
             };
             Version::with_build(maj, min, bld)

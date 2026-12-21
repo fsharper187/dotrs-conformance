@@ -129,13 +129,41 @@ pub fn register(reg: &mut SuiteRegistry) {
     );
 
     let err_cases: [(&str, u8, &str); 7] = [
-        ("send_with_token_pre_canceled", 0, "scenario=0 (満杯時事前キャンセル送信)"),
-        ("send_with_token_delayed_cancel", 1, "scenario=1 (満杯時10ms遅延キャンセル送信)"),
-        ("recv_with_token_pre_canceled_empty", 2, "scenario=2 (空時事前キャンセル受信)"),
-        ("recv_with_token_pre_canceled_with_item", 3, "scenario=3 (要素有り時事前キャンセル受信)"),
-        ("recv_with_token_delayed_cancel", 4, "scenario=4 (空時10ms遅延キャンセル受信)"),
-        ("send_async_after_close", 5, "scenario=5 (クローズ後非同期送信)"),
-        ("recv_async_after_close_empty", 6, "scenario=6 (クローズかつ空時非同期受信)"),
+        (
+            "send_with_token_pre_canceled",
+            0,
+            "scenario=0 (満杯時事前キャンセル送信)",
+        ),
+        (
+            "send_with_token_delayed_cancel",
+            1,
+            "scenario=1 (満杯時10ms遅延キャンセル送信)",
+        ),
+        (
+            "recv_with_token_pre_canceled_empty",
+            2,
+            "scenario=2 (空時事前キャンセル受信)",
+        ),
+        (
+            "recv_with_token_pre_canceled_with_item",
+            3,
+            "scenario=3 (要素有り時事前キャンセル受信)",
+        ),
+        (
+            "recv_with_token_delayed_cancel",
+            4,
+            "scenario=4 (空時10ms遅延キャンセル受信)",
+        ),
+        (
+            "send_async_after_close",
+            5,
+            "scenario=5 (クローズ後非同期送信)",
+        ),
+        (
+            "recv_async_after_close_empty",
+            6,
+            "scenario=6 (クローズかつ空時非同期受信)",
+        ),
     ];
     for (name, scenario, summary) in err_cases {
         reg.add(
@@ -149,11 +177,31 @@ pub fn register(reg: &mut SuiteRegistry) {
     }
 
     let dotrs_ch_cases: [(&str, u8, &str); 5] = [
-        ("metadata_and_receiver_close", 0, "scenario=0 (len/is_empty/capacity/rx.close)"),
-        ("all_senders_dropped_autoclose", 1, "scenario=1 (全送信者ドロップ自動クローズ＋残存読み切り)"),
-        ("all_receivers_dropped_immediate_close", 2, "scenario=2 (全受信者ドロップ即時クローズ＋要素破棄)"),
-        ("send_recv_error_methods_and_options", 3, "scenario=3 (ChannelSendError/ChannelRecvErrorメソッド検証)"),
-        ("future_drop_relay", 4, "scenario=4 (SendFuture/RecvFuture破棄と再開安全性)"),
+        (
+            "metadata_and_receiver_close",
+            0,
+            "scenario=0 (len/is_empty/capacity/rx.close)",
+        ),
+        (
+            "all_senders_dropped_autoclose",
+            1,
+            "scenario=1 (全送信者ドロップ自動クローズ＋残存読み切り)",
+        ),
+        (
+            "all_receivers_dropped_immediate_close",
+            2,
+            "scenario=2 (全受信者ドロップ即時クローズ＋要素破棄)",
+        ),
+        (
+            "send_recv_error_methods_and_options",
+            3,
+            "scenario=3 (ChannelSendError/ChannelRecvErrorメソッド検証)",
+        ),
+        (
+            "future_drop_relay",
+            4,
+            "scenario=4 (SendFuture/RecvFuture破棄と再開安全性)",
+        ),
     ];
     for (name, scenario, summary) in dotrs_ch_cases {
         reg.add_with_verifier(
@@ -182,7 +230,9 @@ fn verify_channel_bounded_zero_clamp(resp: &FourEnvResponses) -> Result<(), Stri
         .ensure_exhausted()
         .map_err(|e| format!("[csharp] 余剰バイト検出: {e}"))?;
     if !orig_created {
-        return Err(String::from("[csharp] 期待値 true に対して false が返却されました"));
+        return Err(String::from(
+            "[csharp] 期待値 true に対して false が返却されました",
+        ));
     }
 
     let w = expect_ok_outcome("dotrs-win", &resp.win)?;

@@ -4,8 +4,8 @@ use alloc::vec::Vec;
 use dotrs_conformance_shared::PayloadReader;
 
 use super::{
-    check_eq, expect_orig_outcome, read_single_bytes,
-    verify_dotrs_three_expected_error, verify_dotrs_three_ok,
+    check_eq, expect_orig_outcome, read_single_bytes, verify_dotrs_three_expected_error,
+    verify_dotrs_three_ok,
 };
 use crate::client::FourEnvResponses;
 use crate::engine::{CompareMode, SuiteRegistry};
@@ -26,7 +26,11 @@ fn split_bytes_chunks(bytes: &[u8], chunk_len: usize) -> Vec<Vec<u8>> {
     out
 }
 
-fn verify_reader_str(resp: &FourEnvResponses, expected: &str, exp_enc_id: u8) -> Result<(), String> {
+fn verify_reader_str(
+    resp: &FourEnvResponses,
+    expected: &str,
+    exp_enc_id: u8,
+) -> Result<(), String> {
     let p = verify_dotrs_three_ok(resp)?;
     let mut r = PayloadReader::new(p);
     let actual = r.read_string()?;
@@ -45,15 +49,78 @@ pub(crate) fn register(reg: &mut SuiteRegistry) {
 fn register_reader_tests(reg: &mut SuiteRegistry) {
     // 1. Exact: 1〜3 バイト供給 + 各種バッファ長での BOM・マルチバイト・サロゲート・シフト跨ぎ
     let exact_cases: &[(&str, u8, u8, u8, bool, &[u8])] = &[
-        ("reader_exact_utf8_1byte_buf2", 0, 1, 2, true, "ABC日本語😀".as_bytes()),
-        ("reader_exact_utf8bom_1byte_strip", 1, 1, 0, true, b"\xEF\xBB\xBF\xE3\x81\x82A"),
-        ("reader_exact_utf16le_1byte_bom_surrogate", 2, 1, 3, true, b"\xFF\xFEA\x00\x3D\xD8\x00\xDE"),
-        ("reader_exact_utf16be_1byte_bom_surrogate", 3, 1, 0, true, b"\xFE\xFF\x00A\xD8\x3D\xDE\x00"),
-        ("reader_exact_utf32le_3byte_bom", 4, 3, 0, true, b"\xFF\xFE\x00\x00A\x00\x00\x00\x00\xF6\x01\x00"),
-        ("reader_exact_utf32be_3byte_bom", 5, 3, 0, true, b"\x00\x00\xFE\xFF\x00\x00\x00A\x00\x01\xF6\x00"),
-        ("reader_exact_sjis_1byte_buf3", 8, 1, 3, true, b"A\xB1\x82\xA0\x8A\xBF"),
-        ("reader_exact_eucjp_1byte", 9, 1, 0, true, b"A\xA4\xA2\xB4\xC1"),
-        ("reader_exact_iso2022jp_1byte_shift", 10, 1, 0, true, b"A\x1B$B$3$s$K$A$O\x1B(BZ"),
+        (
+            "reader_exact_utf8_1byte_buf2",
+            0,
+            1,
+            2,
+            true,
+            "ABC日本語😀".as_bytes(),
+        ),
+        (
+            "reader_exact_utf8bom_1byte_strip",
+            1,
+            1,
+            0,
+            true,
+            b"\xEF\xBB\xBF\xE3\x81\x82A",
+        ),
+        (
+            "reader_exact_utf16le_1byte_bom_surrogate",
+            2,
+            1,
+            3,
+            true,
+            b"\xFF\xFEA\x00\x3D\xD8\x00\xDE",
+        ),
+        (
+            "reader_exact_utf16be_1byte_bom_surrogate",
+            3,
+            1,
+            0,
+            true,
+            b"\xFE\xFF\x00A\xD8\x3D\xDE\x00",
+        ),
+        (
+            "reader_exact_utf32le_3byte_bom",
+            4,
+            3,
+            0,
+            true,
+            b"\xFF\xFE\x00\x00A\x00\x00\x00\x00\xF6\x01\x00",
+        ),
+        (
+            "reader_exact_utf32be_3byte_bom",
+            5,
+            3,
+            0,
+            true,
+            b"\x00\x00\xFE\xFF\x00\x00\x00A\x00\x01\xF6\x00",
+        ),
+        (
+            "reader_exact_sjis_1byte_buf3",
+            8,
+            1,
+            3,
+            true,
+            b"A\xB1\x82\xA0\x8A\xBF",
+        ),
+        (
+            "reader_exact_eucjp_1byte",
+            9,
+            1,
+            0,
+            true,
+            b"A\xA4\xA2\xB4\xC1",
+        ),
+        (
+            "reader_exact_iso2022jp_1byte_shift",
+            10,
+            1,
+            0,
+            true,
+            b"A\x1B$B$3$s$K$A$O\x1B(BZ",
+        ),
         ("reader_exact_empty_input", 0, 1, 0, true, b""),
     ];
     for &(case_name, enc_id, chunk_sz, read_buf_sz, strip_bom, raw) in exact_cases {
@@ -62,7 +129,10 @@ fn register_reader_tests(reg: &mut SuiteRegistry) {
             "System.Text.EncodingReader.ReadChunked",
             case_name,
             CompareMode::Exact,
-            format!("enc={enc_id}, chunk={chunk_sz}, rbuf={read_buf_sz}, len={}", raw.len()),
+            format!(
+                "enc={enc_id}, chunk={chunk_sz}, rbuf={read_buf_sz}, len={}",
+                raw.len()
+            ),
             |w| {
                 w.write_u8(enc_id);
                 w.write_u8(chunk_sz);
@@ -400,7 +470,9 @@ fn register_writer_tests(reg: &mut SuiteRegistry) {
         |r| {
             let out = read_single_bytes(verify_dotrs_three_ok(r)?)?;
             if !out.starts_with(b"\x0E") || !out.ends_with(b"\x0F\xF1\xF2") {
-                return Err(format!("Cp930 flush_shift_state 出力が不正です: {out:02X?}"));
+                return Err(format!(
+                    "Cp930 flush_shift_state 出力が不正です: {out:02X?}"
+                ));
             }
             Ok(())
         },

@@ -8,19 +8,37 @@ use crate::server::HandlerRegistry;
 
 pub fn register(reg: &mut HandlerRegistry) {
     reg.register("System.Uri.ParseComponents", handle_uri_parse_components);
-    reg.register("System.Uri.ParseDotrsDetails", handle_uri_parse_dotrs_details);
+    reg.register(
+        "System.Uri.ParseDotrsDetails",
+        handle_uri_parse_dotrs_details,
+    );
     reg.register("System.Uri.Resolve", handle_uri_resolve);
     reg.register("System.Uri.EncodeComponent", handle_uri_encode_component);
     reg.register("System.Uri.DecodeComponent", handle_uri_decode_component);
-    reg.register("System.Uri.FilePathRoundTrip", handle_uri_file_path_roundtrip);
-    reg.register("System.Uri.ParseErrorVariant", handle_uri_parse_error_variant);
-    reg.register("System.Uri.QueryParamsFromUri", handle_uri_query_params_from_uri);
+    reg.register(
+        "System.Uri.FilePathRoundTrip",
+        handle_uri_file_path_roundtrip,
+    );
+    reg.register(
+        "System.Uri.ParseErrorVariant",
+        handle_uri_parse_error_variant,
+    );
+    reg.register(
+        "System.Uri.QueryParamsFromUri",
+        handle_uri_query_params_from_uri,
+    );
 
     reg.register("System.UriBuilder.Modify", handle_uri_builder_modify);
     reg.register("System.UriBuilder.DotrsOps", handle_uri_builder_dotrs_ops);
 
-    reg.register("System.QueryParams.ParseCompare", handle_query_params_parse_compare);
-    reg.register("System.QueryParams.Operations", handle_query_params_operations);
+    reg.register(
+        "System.QueryParams.ParseCompare",
+        handle_query_params_parse_compare,
+    );
+    reg.register(
+        "System.QueryParams.Operations",
+        handle_query_params_operations,
+    );
 }
 
 fn uri_err_name(err: UriError) -> &'static str {
@@ -624,10 +642,7 @@ fn handle_query_params_operations(reader: &mut PayloadReader<'_>) -> RpcOutcome 
         QueryParams::parse("a=%ZZ"),
         Err(UriError::InvalidPercentEncoding)
     );
-    let check_bad_utf8 = matches!(
-        QueryParams::parse("a=%FF%FE"),
-        Err(UriError::InvalidUtf8)
-    );
+    let check_bad_utf8 = matches!(QueryParams::parse("a=%FF%FE"), Err(UriError::InvalidUtf8));
     let check_skip_empty = QueryParams::parse("a=1&&flag&b=2")
         .map(|p| p.len() == 3 && p.get("flag") == Some("") && p.get("b") == Some("2"))
         .unwrap_or(false);

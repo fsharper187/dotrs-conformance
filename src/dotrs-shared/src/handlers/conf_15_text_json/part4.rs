@@ -18,8 +18,14 @@ pub fn register(reg: &mut HandlerRegistry) {
         "System.Text.Json.JsonValue.PointerAndMergePatch",
         handle_pointer_and_merge_patch,
     );
-    reg.register("System.Text.Json.JsonNumber.Operations", handle_json_number_operations);
-    reg.register("System.Text.Json.JsonObject.Operations", handle_json_object_operations);
+    reg.register(
+        "System.Text.Json.JsonNumber.Operations",
+        handle_json_number_operations,
+    );
+    reg.register(
+        "System.Text.Json.JsonObject.Operations",
+        handle_json_object_operations,
+    );
     reg.register(
         "System.Text.Json.JsonWriter.OptionsAndHelpers",
         handle_writer_options_and_helpers,
@@ -33,8 +39,14 @@ fn handle_value_accessors_and_conversions(reader: &mut PayloadReader<'_>) -> Rpc
 
     let res: Result<(), String> = (|| {
         check(JsonValue::default().is_null(), "Default が Null でない")?;
-        check(JsonValue::from(f64::NAN).is_null(), "From<NAN> が Null でない")?;
-        check(JsonValue::from(f32::INFINITY).is_null(), "From<Inf> が Null でない")?;
+        check(
+            JsonValue::from(f64::NAN).is_null(),
+            "From<NAN> が Null でない",
+        )?;
+        check(
+            JsonValue::from(f32::INFINITY).is_null(),
+            "From<Inf> が Null でない",
+        )?;
         check(
             JsonValue::from(true).is_bool() && JsonValue::from(true).as_bool() == Some(true),
             "bool 判定失敗",
@@ -65,11 +77,17 @@ fn handle_value_accessors_and_conversions(reader: &mut PayloadReader<'_>) -> Rpc
 
         let mut obj_val = json!({"a": 1});
         check(obj_val.is_object(), "is_object 失敗")?;
-        check(obj_val.get("a").and_then(JsonValue::as_i64) == Some(1), "get 失敗")?;
+        check(
+            obj_val.get("a").and_then(JsonValue::as_i64) == Some(1),
+            "get 失敗",
+        )?;
         if let Some(o) = obj_val.as_object_mut() {
             let _ = o.insert("b", 2);
         }
-        check(obj_val.to_json_string() == r#"{"a":1,"b":2}"#, "to_json_string 不一致")?;
+        check(
+            obj_val.to_json_string() == r#"{"a":1,"b":2}"#,
+            "to_json_string 不一致",
+        )?;
         check(format!("{obj_val}") == r#"{"a":1,"b":2}"#, "Display 不一致")?;
         check(
             obj_val.to_string_pretty() == "{\n  \"a\": 1,\n  \"b\": 2\n}",
@@ -79,8 +97,14 @@ fn handle_value_accessors_and_conversions(reader: &mut PayloadReader<'_>) -> Rpc
         let opt_none: Option<i32> = None;
         let opt_some: Option<i32> = Some(7);
         check(JsonValue::from(opt_none).is_null(), "From<None> 失敗")?;
-        check(JsonValue::from(opt_some).as_i64() == Some(7), "From<Some> 失敗")?;
-        check(JsonValue::from((1i32, "x")) == json!([1, "x"]), "From<Tuple2> 失敗")?;
+        check(
+            JsonValue::from(opt_some).as_i64() == Some(7),
+            "From<Some> 失敗",
+        )?;
+        check(
+            JsonValue::from((1i32, "x")) == json!([1, "x"]),
+            "From<Tuple2> 失敗",
+        )?;
 
         Ok(())
     })();
@@ -124,10 +148,16 @@ fn handle_pointer_and_merge_patch(reader: &mut PayloadReader<'_>) -> RpcOutcome 
             doc.pointer("/").and_then(JsonValue::as_str) == Some("empty-key"),
             "pointer 空キー不一致",
         )?;
-        check(doc.pointer("/items/01/name").is_none(), "pointer 先頭ゼロ拒否失敗")?;
+        check(
+            doc.pointer("/items/01/name").is_none(),
+            "pointer 先頭ゼロ拒否失敗",
+        )?;
         check(doc.pointer("/~2").is_none(), "pointer 不正 ~2 拒否失敗")?;
         check(doc.pointer("/~").is_none(), "pointer 末尾単独 ~ 拒否失敗")?;
-        check(doc.pointer("items/0").is_none(), "pointer 先頭スラッシュなし拒否失敗")?;
+        check(
+            doc.pointer("items/0").is_none(),
+            "pointer 先頭スラッシュなし拒否失敗",
+        )?;
 
         if let Some(target) = doc.pointer_mut("/items/0/name") {
             *target = JsonValue::from("updated");
@@ -167,7 +197,10 @@ fn handle_pointer_and_merge_patch(reader: &mut PayloadReader<'_>) -> RpcOutcome 
 
         let mut scalar = json!(123);
         scalar.merge_patch(&json!({"a": 1, "b": null}));
-        check(scalar == json!({"a": 1}), "非オブジェクトへのオブジェクトパッチ失敗")?;
+        check(
+            scalar == json!({"a": 1}),
+            "非オブジェクトへのオブジェクトパッチ失敗",
+        )?;
         scalar.merge_patch(&json!([1, 2]));
         check(scalar == json!([1, 2]), "配列パッチ全体置換失敗")?;
 
@@ -179,7 +212,10 @@ fn handle_pointer_and_merge_patch(reader: &mut PayloadReader<'_>) -> RpcOutcome 
             deep_patch = JsonValue::Object(o);
         }
         deep_target.merge_patch(&deep_patch);
-        check(deep_target.is_object(), "深さ上限 merge_patch 安全性確認失敗")?;
+        check(
+            deep_target.is_object(),
+            "深さ上限 merge_patch 安全性確認失敗",
+        )?;
 
         Ok(())
     })();
@@ -205,16 +241,34 @@ fn handle_json_number_operations(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         const FLT_INF: Option<JsonNumber> = JsonNumber::from_f64(f64::INFINITY);
         const FLT_NINF: Option<JsonNumber> = JsonNumber::from_f64(f64::NEG_INFINITY);
 
-        check(MAX_U64.is_u64() && !MAX_U64.is_i64() && !MAX_U64.is_f64(), "u64::MAX 判定失敗")?;
-        check(MAX_U64.as_u64() == Some(u64::MAX) && MAX_U64.as_i64().is_none(), "u64::MAX 取得失敗")?;
-        check(!MIN_I64.is_u64() && MIN_I64.is_i64() && !MIN_I64.is_f64(), "i64::MIN 判定失敗")?;
-        check(MIN_I64.as_i64() == Some(i64::MIN) && MIN_I64.as_u64().is_none(), "i64::MIN 取得失敗")?;
+        check(
+            MAX_U64.is_u64() && !MAX_U64.is_i64() && !MAX_U64.is_f64(),
+            "u64::MAX 判定失敗",
+        )?;
+        check(
+            MAX_U64.as_u64() == Some(u64::MAX) && MAX_U64.as_i64().is_none(),
+            "u64::MAX 取得失敗",
+        )?;
+        check(
+            !MIN_I64.is_u64() && MIN_I64.is_i64() && !MIN_I64.is_f64(),
+            "i64::MIN 判定失敗",
+        )?;
+        check(
+            MIN_I64.as_i64() == Some(i64::MIN) && MIN_I64.as_u64().is_none(),
+            "i64::MIN 取得失敗",
+        )?;
         check(POS_ONE_I == POS_ONE_U, "非負 i64 と u64 の等価性失敗")?;
-        check(FLT_NAN.is_none() && FLT_INF.is_none() && FLT_NINF.is_none(), "非有限 from_f64 失敗")?;
+        check(
+            FLT_NAN.is_none() && FLT_INF.is_none() && FLT_NINF.is_none(),
+            "非有限 from_f64 失敗",
+        )?;
 
         let f3 = FLT_THREE.ok_or_else(|| String::from("3.0 生成失敗"))?;
         check(f3.is_f64() && !f3.is_i64() && !f3.is_u64(), "f64 判定失敗")?;
-        check(f3 != JsonNumber::from_i64(3), "表現種別を区別する PartialEq 失敗")?;
+        check(
+            f3 != JsonNumber::from_i64(3),
+            "表現種別を区別する PartialEq 失敗",
+        )?;
         check(format!("{f3}") == "3.0", "整数同値 Display .0 補正失敗")?;
         check(JsonNumber::from_i64(25).as_f64() == 25.0, "as_f64 変換失敗")?;
 
@@ -234,7 +288,10 @@ fn handle_json_object_operations(reader: &mut PayloadReader<'_>) -> RpcOutcome {
 
     let res: Result<(), String> = (|| {
         let mut obj = JsonObject::with_capacity(4);
-        check(obj.is_empty() && obj.len() == 0 && obj.count() == 0, "空 JsonObject 判定失敗")?;
+        check(
+            obj.is_empty() && obj.len() == 0 && obj.count() == 0,
+            "空 JsonObject 判定失敗",
+        )?;
 
         let prev1 = obj.insert("Content-Type", "application/json");
         let _ = obj.insert("remark", JsonValue::Null);
@@ -245,14 +302,22 @@ fn handle_json_object_operations(reader: &mut PayloadReader<'_>) -> RpcOutcome {
             "上書き insert 戻り値失敗",
         )?;
         check(obj.len() == 2 && obj.count() == 2, "len/count 不一致")?;
-        check(obj.contains_key("remark") && !obj.contains_key("missing"), "contains_key 失敗")?;
         check(
-            obj.get_ignore_case("content-type").and_then(JsonValue::as_str) == Some("text/plain"),
+            obj.contains_key("remark") && !obj.contains_key("missing"),
+            "contains_key 失敗",
+        )?;
+        check(
+            obj.get_ignore_case("content-type")
+                .and_then(JsonValue::as_str)
+                == Some("text/plain"),
             "get_ignore_case 失敗",
         )?;
 
         let _ = obj.insert("日本語Key", 10);
-        check(obj.get_ignore_case("日本語key").and_then(JsonValue::as_i64) == Some(10), "非ASCII混在キー失敗")?;
+        check(
+            obj.get_ignore_case("日本語key").and_then(JsonValue::as_i64) == Some(10),
+            "非ASCII混在キー失敗",
+        )?;
 
         if let Some(v) = obj.get_mut("日本語Key") {
             *v = JsonValue::from(20);
@@ -282,7 +347,10 @@ fn handle_json_object_operations(reader: &mut PayloadReader<'_>) -> RpcOutcome {
                 *v = JsonValue::from(30);
             }
         }
-        check(obj.get("日本語Key").and_then(JsonValue::as_i64) == Some(30), "iter_mut 失敗")?;
+        check(
+            obj.get("日本語Key").and_then(JsonValue::as_i64) == Some(30),
+            "iter_mut 失敗",
+        )?;
 
         let mut o1 = JsonObject::new();
         let _ = o1.insert("a", 1);
@@ -340,14 +408,22 @@ fn handle_writer_options_and_helpers(reader: &mut PayloadReader<'_>) -> RpcOutco
 
         let mut w2 = JsonWriter::new(false);
         w2.begin_array();
-        w2.write_array_element(&JsonValue::Null).map_err(|e| format!("{e}"))?;
-        w2.write_array_element(&JsonNumber::from_i64(-99)).map_err(|e| format!("{e}"))?;
+        w2.write_array_element(&JsonValue::Null)
+            .map_err(|e| format!("{e}"))?;
+        w2.write_array_element(&JsonNumber::from_i64(-99))
+            .map_err(|e| format!("{e}"))?;
         w2.end_array();
-        check(w2.into_string() == "[null,-99]", "array write_array_element 不一致")?;
+        check(
+            w2.into_string() == "[null,-99]",
+            "array write_array_element 不一致",
+        )?;
 
         let mut w3 = JsonWriter::new(false);
         w3.write_f64(3.0).map_err(|e| format!("{e}"))?;
-        check(w3.into_string() == "3.0", "write_f64(3.0) フォーマット不一致")?;
+        check(
+            w3.into_string() == "3.0",
+            "write_f64(3.0) フォーマット不一致",
+        )?;
 
         let mut w4 = JsonWriter::new(false);
         w4.write_null();
@@ -355,12 +431,18 @@ fn handle_writer_options_and_helpers(reader: &mut PayloadReader<'_>) -> RpcOutco
         w4.write_u64(1u64);
         w4.write_i64(-2i64);
         w4.write_number(&JsonNumber::from_i64(5));
-        check(w4.into_string() == "nullfalse1-25", "プリミティブ直接書込不一致")?;
+        check(
+            w4.into_string() == "nullfalse1-25",
+            "プリミティブ直接書込不一致",
+        )?;
 
         let mut w5 = JsonWriter::new(false);
         w5.end_array();
         w5.end_object();
-        check(w5.into_bytes() == b"]}", "空スコープ end_* 非パニック不一致")?;
+        check(
+            w5.into_bytes() == b"]}",
+            "空スコープ end_* 非パニック不一致",
+        )?;
 
         Ok(())
     })();

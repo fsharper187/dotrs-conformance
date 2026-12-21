@@ -23,9 +23,7 @@ struct ItemReq {
     name: String,
 }
 
-impl_json_struct!(ItemReq {
-    name: String,
-});
+impl_json_struct!(ItemReq { name: String });
 
 #[derive(Clone, Debug)]
 struct ItemRes {
@@ -61,7 +59,10 @@ impl ContentDecoder for RlePairDecoder {
 
 /// `conf-10` 後半3（HttpClient 独自拡張 DotrsOnly）を登録します。
 pub fn register(reg: &mut HandlerRegistry) {
-    reg.register("System.Net.Http.HttpClient.DotrsFeatures", handle_client_dotrs_features);
+    reg.register(
+        "System.Net.Http.HttpClient.DotrsFeatures",
+        handle_client_dotrs_features,
+    );
 }
 
 fn handle_client_dotrs_features(reader: &mut PayloadReader<'_>) -> RpcOutcome {
@@ -80,7 +81,9 @@ fn handle_client_dotrs_features(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         3 => run_content_decoder_ok(),
         4 => run_content_decoder_bomb_buffered(),
         5 => run_content_decoder_bomb_stream(),
-        6 => match HttpClient::builder().register_content_decoder("identity", || Ok(Box::new(RlePairDecoder))) {
+        6 => match HttpClient::builder()
+            .register_content_decoder("identity", || Ok(Box::new(RlePairDecoder)))
+        {
             Ok(_) => RpcOutcome::fatal("identity デコーダ上書きが許容されました"),
             Err(e) => err_http(e),
         },
@@ -118,7 +121,10 @@ fn run_builder_and_pool() -> RpcOutcome {
         .map(|u| u.as_str() == base)
         .unwrap_or(false);
     let tag_count = client.default_request_headers().get_all("X-Tag").count();
-    let timeout_ms = client.timeout().map(|d| u64::try_from(d.as_millis()).unwrap_or(0)).unwrap_or(0);
+    let timeout_ms = client
+        .timeout()
+        .map(|d| u64::try_from(d.as_millis()).unwrap_or(0))
+        .unwrap_or(0);
     let resolved = match client.resolve_uri("items") {
         Ok(u) => u.as_str().to_string(),
         Err(e) => return err_http(e),
@@ -179,7 +185,10 @@ fn run_proxy_unit_and_auth() -> RpcOutcome {
         Ok(v) => v,
         Err(e) => return err_http(e),
     };
-    let env_port = env_proxy.as_ref().and_then(|px| px.uri().port()).unwrap_or(0);
+    let env_port = env_proxy
+        .as_ref()
+        .and_then(|px| px.uri().port())
+        .unwrap_or(0);
 
     let proxy_srv = match LoopbackMockServer::start(|req, _| {
         let pa = req.head.headers.get("Proxy-Authorization").unwrap_or("");
@@ -256,7 +265,10 @@ fn run_retry_policy() -> RpcOutcome {
         .with_respect_retry_after(true);
 
     let client_idem = match HttpClient::builder().base_address(&base) {
-        Ok(b) => b.timeout(Duration::from_secs(5)).retry_policy(policy).build(),
+        Ok(b) => b
+            .timeout(Duration::from_secs(5))
+            .retry_policy(policy)
+            .build(),
         Err(e) => return err_http(e),
     };
 
@@ -294,7 +306,10 @@ fn run_retry_policy() -> RpcOutcome {
         )),
         Err(e) => return err_http(e),
     };
-    let replay_res = match client_idem.send(replay_req).and_then(|r| Ok(r.text()?.to_string())) {
+    let replay_res = match client_idem
+        .send(replay_req)
+        .and_then(|r| Ok(r.text()?.to_string()))
+    {
         Ok(s) => s,
         Err(e) => return err_http(e),
     };
@@ -311,7 +326,12 @@ fn run_retry_policy() -> RpcOutcome {
 
 fn run_content_decoder_ok() -> RpcOutcome {
     let server = match LoopbackMockServer::start(|req, _| {
-        let ae = req.head.headers.get("Accept-Encoding").unwrap_or("").to_string();
+        let ae = req
+            .head
+            .headers
+            .get("Accept-Encoding")
+            .unwrap_or("")
+            .to_string();
         if req.head.raw_target == "/unknown" {
             return MockResponse {
                 status: HttpStatusCode::OK,
@@ -346,7 +366,10 @@ fn run_content_decoder_ok() -> RpcOutcome {
         .base_address(&base)
         .and_then(|b| b.register_content_decoder("X-RLE", || Ok(Box::new(RlePairDecoder))))
     {
-        Ok(b) => b.auto_decompress(true).timeout(Duration::from_secs(5)).build(),
+        Ok(b) => b
+            .auto_decompress(true)
+            .timeout(Duration::from_secs(5))
+            .build(),
         Err(e) => return err_http(e),
     };
 
@@ -375,7 +398,11 @@ fn run_content_decoder_ok() -> RpcOutcome {
         Ok(r) => r,
         Err(e) => return err_http(e),
     };
-    let unk_ce = unk.headers().get("Content-Encoding").unwrap_or("").to_string();
+    let unk_ce = unk
+        .headers()
+        .get("Content-Encoding")
+        .unwrap_or("")
+        .to_string();
     let unk_body = unk.bytes().to_vec();
 
     RpcOutcome::ok_with(|w| {
@@ -522,7 +549,11 @@ fn run_json_helpers() -> RpcOutcome {
         let text = core::str::from_utf8(&req.body).unwrap_or("{}");
         let parsed_name = dotrs::System::Text::Json::JsonValue::parse(text)
             .ok()
-            .and_then(|v| v.get("name").and_then(|n| n.as_str()).map(ToString::to_string))
+            .and_then(|v| {
+                v.get("name")
+                    .and_then(|n| n.as_str())
+                    .map(ToString::to_string)
+            })
             .unwrap_or_else(|| String::from("none"));
         let dto = ItemRes {
             echoed: format!("{}:{}", req.head.method.as_str(), parsed_name),
@@ -555,15 +586,30 @@ fn run_json_helpers() -> RpcOutcome {
         Err(e) => return err_http(e),
     };
 
-    let r1: ItemRes = match client.post_json("/j", &ItemReq { name: String::from("a") }) {
+    let r1: ItemRes = match client.post_json(
+        "/j",
+        &ItemReq {
+            name: String::from("a"),
+        },
+    ) {
         Ok(v) => v,
         Err(e) => return err_http(e),
     };
-    let r2: ItemRes = match client.put_json("/j", &ItemReq { name: String::from("b") }) {
+    let r2: ItemRes = match client.put_json(
+        "/j",
+        &ItemReq {
+            name: String::from("b"),
+        },
+    ) {
         Ok(v) => v,
         Err(e) => return err_http(e),
     };
-    let r3: ItemRes = match client.patch_json("/j", &ItemReq { name: String::from("c") }) {
+    let r3: ItemRes = match client.patch_json(
+        "/j",
+        &ItemReq {
+            name: String::from("c"),
+        },
+    ) {
         Ok(v) => v,
         Err(e) => return err_http(e),
     };

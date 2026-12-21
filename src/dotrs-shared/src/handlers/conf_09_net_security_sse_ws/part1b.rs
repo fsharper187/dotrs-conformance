@@ -214,7 +214,8 @@ fn run_tls_loopback_sync(
     );
     let peer_present = tls.peer_certificate_present();
 
-    if let Err(out) = join_result(server_thread, &srv_slot, "TLS サーバースレッド異常終了") {
+    if let Err(out) = join_result(server_thread, &srv_slot, "TLS サーバースレッド異常終了")
+    {
         return out;
     }
     drop(tls);
@@ -260,7 +261,8 @@ fn run_tls_loopback_async(
             let tcp = TcpStream::connect_async(("127.0.0.1", port)).await?;
             let _ = tcp.set_read_timeout(Some(Duration::from_secs(10)));
             let _ = tcp.set_write_timeout(Some(Duration::from_secs(10)));
-            let mut tls = TlsStream::connect_with_config_async(tcp, server_name, client_cfg).await?;
+            let mut tls =
+                TlsStream::connect_with_config_async(tcp, server_name, client_cfg).await?;
             let _ = tls.write_async(&[]).await?;
             tls.write_all_async(payload).await?;
             tls.flush_async().await?;
@@ -391,7 +393,8 @@ fn handle_tls_alpn_negotiation(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         return expected_io(&e);
     }
 
-    let server_neg = match join_result(server_thread, &srv_slot, "ALPN サーバースレッド異常終了") {
+    let server_neg = match join_result(server_thread, &srv_slot, "ALPN サーバースレッド異常終了")
+    {
         Ok(v) => v,
         Err(out) => return out,
     };
@@ -541,7 +544,8 @@ fn handle_tls_mutual_tls(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         return expected_io(&e);
     }
 
-    let saw_cert = match join_result(server_thread, &srv_slot, "mTLS サーバースレッド異常終了") {
+    let saw_cert = match join_result(server_thread, &srv_slot, "mTLS サーバースレッド異常終了")
+    {
         Ok(v) => v,
         Err(out) => return out,
     };
@@ -669,7 +673,10 @@ fn handle_tls_dotrs_features(reader: &mut PayloadReader<'_>) -> RpcOutcome {
                 }
             };
             let ref_ok = tls.get_ref().peer_addr().is_ok();
-            let mut_ok = tls.get_mut().set_read_timeout(Some(Duration::from_secs(5))).is_ok();
+            let mut_ok = tls
+                .get_mut()
+                .set_read_timeout(Some(Duration::from_secs(5)))
+                .is_ok();
             let alpn_ok = tls.negotiated_alpn() == Some(b"h2");
             let s1 = tls.shutdown_tls().is_ok();
             let s2 = tls.shutdown_tls().is_ok();
@@ -734,7 +741,8 @@ fn handle_tls_dotrs_features(reader: &mut PayloadReader<'_>) -> RpcOutcome {
                 };
                 let cli = async move {
                     let tcp = TcpStream::connect_async(("127.0.0.1", port)).await?;
-                    let mut tls = TlsStream::connect_with_config_async(tcp, "localhost", &cli_cfg).await?;
+                    let mut tls =
+                        TlsStream::connect_with_config_async(tcp, "localhost", &cli_cfg).await?;
                     tls.shutdown_tls_async().await?;
                     tls.shutdown_tls_async().await?;
                     let after = match tls.write_async(b"x").await {

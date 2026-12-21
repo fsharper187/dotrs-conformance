@@ -153,19 +153,16 @@ fn handle_process_encoding_lossy_and_conversion(reader: &mut PayloadReader<'_>) 
 
     // BOM 除去確認 (Utf8 / Utf16Le / Utf16Be)
     let bom_utf8 = ProcessEncoding::Utf8.decode(b"\xEF\xBB\xBFabc").ok();
-    let bom_u16le = ProcessEncoding::Utf16Le
-        .decode(b"\xFF\xFEA\x00B\x00")
-        .ok();
-    let bom_u16be = ProcessEncoding::Utf16Be
-        .decode(b"\xFE\xFF\x00A\x00B")
-        .ok();
+    let bom_u16le = ProcessEncoding::Utf16Le.decode(b"\xFF\xFEA\x00B\x00").ok();
+    let bom_u16be = ProcessEncoding::Utf16Be.decode(b"\xFE\xFF\x00A\x00B").ok();
     let bom_strip_ok = bom_utf8.as_deref() == Some("abc")
         && bom_u16le.as_deref() == Some("AB")
         && bom_u16be.as_deref() == Some("AB");
 
     // lossy エンコード/デコード確認
     let lossy_enc_ok = ProcessEncoding::ASCII.encode_lossy("AあB") == b"A?B";
-    let lossy_dec_ok = ProcessEncoding::Utf8.decode_lossy(b"ok:\xFF\xFE!") == "ok:\u{FFFD}\u{FFFD}!";
+    let lossy_dec_ok =
+        ProcessEncoding::Utf8.decode_lossy(b"ok:\xFF\xFE!") == "ok:\u{FFFD}\u{FFFD}!";
 
     // CP930 / CP939 往復確認
     let cp930_roundtrip = match ProcessEncoding::CP930.encode("ABC日本") {

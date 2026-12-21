@@ -118,12 +118,7 @@ pub fn register(reg: &mut SuiteRegistry) {
             w.write_i32(999);
             w.write_str("ACCEPT-ENCODING");
             w.write_i32(5);
-            let queries: &[&str] = &[
-                "CONTENT-TYPE",
-                "x-header",
-                "accept-encoding",
-                "missing",
-            ];
+            let queries: &[&str] = &["CONTENT-TYPE", "x-header", "accept-encoding", "missing"];
             w.write_str_array(queries);
             w.write_str("X-HEADER");
         },
@@ -179,10 +174,14 @@ fn verify_ascii_ic_non_ascii_diff(resp: &FourEnvResponses) -> Result<(), String>
     rw.ensure_exhausted()?;
 
     if !o_eq {
-        return Err(String::from("[csharp] OrdinalIgnoreCase で 'café' == 'CAFÉ' を期待しました"));
+        return Err(String::from(
+            "[csharp] OrdinalIgnoreCase で 'café' == 'CAFÉ' を期待しました",
+        ));
     }
     if w_eq {
-        return Err(String::from("[dotrs] AsciiIgnoreCase で 'café' != 'CAFÉ' を期待しました"));
+        return Err(String::from(
+            "[dotrs] AsciiIgnoreCase で 'café' != 'CAFÉ' を期待しました",
+        ));
     }
     Ok(())
 }

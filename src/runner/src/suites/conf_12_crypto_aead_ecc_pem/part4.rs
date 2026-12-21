@@ -75,7 +75,9 @@ fn verify_unified_roundtrip_alg(resp: &FourEnvResponses, expected_alg: u8) -> Re
     let _spki = r.read_bytes()?;
     r.ensure_exhausted()?;
     if !ok {
-        return Err(String::from("Unified PrivateKey/PublicKey 往復フラグが false です"));
+        return Err(String::from(
+            "Unified PrivateKey/PublicKey 往復フラグが false です",
+        ));
     }
     if alg != expected_alg {
         return Err(format!(
@@ -111,7 +113,9 @@ fn verify_p256_import_dotrs_ext_changed(
     let raw_pub = r.read_bytes()?;
     r.ensure_exhausted()?;
     if alg != 1 {
-        return Err(format!("[dotrs] KeyAlgorithm 不一致: actual={alg}, expected=1"));
+        return Err(format!(
+            "[dotrs] KeyAlgorithm 不一致: actual={alg}, expected=1"
+        ));
     }
     if raw_pub != expected_uncompressed_pub {
         return Err(format!(
@@ -150,8 +154,14 @@ fn verify_pem_secret_roundtrip(resp: &FourEnvResponses) -> Result<(), String> {
     let label = r.read_str()?;
     let der = r.read_bytes()?;
     r.ensure_exhausted()?;
-    if !ok || !pem_pub.starts_with("-----BEGIN PRIVATE KEY-----") || label != "PRIVATE KEY" || der.is_empty() {
-        return Err(String::from("PEM secret ラウンドトリップ検証に失敗しました"));
+    if !ok
+        || !pem_pub.starts_with("-----BEGIN PRIVATE KEY-----")
+        || label != "PRIVATE KEY"
+        || der.is_empty()
+    {
+        return Err(String::from(
+            "PEM secret ラウンドトリップ検証に失敗しました",
+        ));
     }
     Ok(())
 }
@@ -459,7 +469,15 @@ pub(super) fn register(reg: &mut SuiteRegistry) {
         "unified_pem_secret_roundtrip",
         CompareMode::DotrsOnly,
         "encode_pem_secret / decode_pem_secret / CRLF 往復",
-        |w| write_dotrs_ext_args(w, "pem_secret_roundtrip", b"PRIVATE KEY", &p256_pkcs8_der, &[]),
+        |w| {
+            write_dotrs_ext_args(
+                w,
+                "pem_secret_roundtrip",
+                b"PRIVATE KEY",
+                &p256_pkcs8_der,
+                &[],
+            )
+        },
         verify_pem_secret_roundtrip,
     );
 

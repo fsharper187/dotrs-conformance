@@ -136,7 +136,18 @@ pub fn register(reg: &mut SuiteRegistry) {
         "csv_reader_tsv_preset_behavior",
         CompareMode::DotrsOnly,
         "TSV（タブ区切り, has_headers=false）",
-        |w| write_parse_args(w, b'\t', false, false, false, 0, true, b"k1\tv1\nk2\t\"v\t2\"\n"),
+        |w| {
+            write_parse_args(
+                w,
+                b'\t',
+                false,
+                false,
+                false,
+                0,
+                true,
+                b"k1\tv1\nk2\t\"v\t2\"\n",
+            )
+        },
         verify_csv_tsv_parse,
     );
 
@@ -200,7 +211,18 @@ pub fn register(reg: &mut SuiteRegistry) {
         "csv_reader_err_unclosed_quote",
         CompareMode::DotrsOnly,
         "閉じ引用符欠落 (UnexpectedEofInQuote)",
-        |w| write_parse_args(w, b',', true, false, false, 0, true, b"a,b\n1,\"unclosed\nline3"),
+        |w| {
+            write_parse_args(
+                w,
+                b',',
+                true,
+                false,
+                false,
+                0,
+                true,
+                b"a,b\n1,\"unclosed\nline3",
+            )
+        },
         verify_csv_err_unclosed_quote,
     );
 
@@ -281,7 +303,17 @@ pub fn register(reg: &mut SuiteRegistry) {
                 vec![String::from("6"), String::from("\ttab")],
                 vec![String::from("7"), String::from("plain")],
             ];
-            write_writer_args(w, b',', true, false, false, false, u32::MAX, Some(&hdr), &rows);
+            write_writer_args(
+                w,
+                b',',
+                true,
+                false,
+                false,
+                false,
+                u32::MAX,
+                Some(&hdr),
+                &rows,
+            );
         },
         verify_csv_writer_auto_quote,
     );
@@ -295,7 +327,17 @@ pub fn register(reg: &mut SuiteRegistry) {
         |w| {
             let hdr = vec![String::from("k"), String::from("v")];
             let rows = vec![vec![String::from("A"), String::from("日本語")]];
-            write_writer_args(w, b',', false, true, false, true, u32::MAX, Some(&hdr), &rows);
+            write_writer_args(
+                w,
+                b',',
+                false,
+                true,
+                false,
+                true,
+                u32::MAX,
+                Some(&hdr),
+                &rows,
+            );
         },
         verify_csv_writer_bom_lf,
     );
@@ -349,7 +391,10 @@ pub fn register(reg: &mut SuiteRegistry) {
             let hdr = vec![String::from("col1"), String::from("col2")];
             let long_field = "X".repeat(4500);
             let rows = vec![
-                vec![String::from("  lead & trail\t"), String::from("a,\"b\"\r\nc")],
+                vec![
+                    String::from("  lead & trail\t"),
+                    String::from("a,\"b\"\r\nc"),
+                ],
                 vec![long_field, String::from("🚀日本語\n改行")],
                 vec![String::from(""), String::from("")],
             ];
@@ -546,7 +591,13 @@ fn verify_csv_record_ops(resp: &FourEnvResponses) -> Result<(), String> {
     if cursor_pos != "id,name,role\n10,Alice,admin\n20,Bob,user\n".len() as u64 {
         return Err(format!("Cursor 位置が不一致です: {cursor_pos}"));
     }
-    if hdr != vec![String::from("id"), String::from("name"), String::from("role")] {
+    if hdr
+        != vec![
+            String::from("id"),
+            String::from("name"),
+            String::from("role"),
+        ]
+    {
         return Err(String::from("ヘッダ配列が不一致です"));
     }
     let expected = [
@@ -642,7 +693,10 @@ fn verify_csv_writer_empty(resp: &FourEnvResponses) -> Result<(), String> {
     let out = check_dotrs_three_eq_ok(resp)?;
     let bytes = decode_written_bytes(&out.payload)?;
     if !bytes.is_empty() {
-        return Err(format!("空出力を期待しましたが {} bytes 出力されました", bytes.len()));
+        return Err(format!(
+            "空出力を期待しましたが {} bytes 出力されました",
+            bytes.len()
+        ));
     }
     Ok(())
 }
@@ -676,7 +730,10 @@ fn verify_csv_roundtrip_complex(resp: &FourEnvResponses) -> Result<(), String> {
         return Err(String::from("往復ヘッダが不一致です"));
     }
     let exp_rows = vec![
-        vec![String::from("  lead & trail\t"), String::from("a,\"b\"\r\nc")],
+        vec![
+            String::from("  lead & trail\t"),
+            String::from("a,\"b\"\r\nc"),
+        ],
         vec![long_field, String::from("🚀日本語\n改行")],
         vec![String::from(""), String::from("")],
     ];

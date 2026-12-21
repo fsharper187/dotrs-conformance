@@ -420,12 +420,72 @@ fn register_time_only(reg: &mut SuiteRegistry) {
     );
 
     for &(op, h1, m1, s1, ms1, arg_ms, h2, m2, s2, ms2, name) in &[
-        (0u8, 23u8, 30u8, 0u8, 0u16, 3_600_000i64, 0u8, 0u8, 0u8, 0u16, "add_wrapping_fwd_1d"),
-        (0, 0, 30, 0, 0, -3_600_000, 0, 0, 0, 0, "add_wrapping_bwd_1d"),
-        (0, 12, 0, 0, 0, 172_800_000, 0, 0, 0, 0, "add_wrapping_fwd_2d"),
-        (0, 12, 0, 0, 0, -176_400_000, 0, 0, 0, 0, "add_wrapping_bwd_2d"),
+        (
+            0u8,
+            23u8,
+            30u8,
+            0u8,
+            0u16,
+            3_600_000i64,
+            0u8,
+            0u8,
+            0u8,
+            0u16,
+            "add_wrapping_fwd_1d",
+        ),
+        (
+            0,
+            0,
+            30,
+            0,
+            0,
+            -3_600_000,
+            0,
+            0,
+            0,
+            0,
+            "add_wrapping_bwd_1d",
+        ),
+        (
+            0,
+            12,
+            0,
+            0,
+            0,
+            172_800_000,
+            0,
+            0,
+            0,
+            0,
+            "add_wrapping_fwd_2d",
+        ),
+        (
+            0,
+            12,
+            0,
+            0,
+            0,
+            -176_400_000,
+            0,
+            0,
+            0,
+            0,
+            "add_wrapping_bwd_2d",
+        ),
         (0, 0, 0, 0, 0, -1, 0, 0, 0, 0, "add_wrapping_bwd_1ms"),
-        (1, 22, 15, 0, 0, 10_800_000, 0, 0, 0, 0, "add_only_midnight_wrap"),
+        (
+            1,
+            22,
+            15,
+            0,
+            0,
+            10_800_000,
+            0,
+            0,
+            0,
+            0,
+            "add_only_midnight_wrap",
+        ),
         (2, 10, 0, 0, 0, 0, 8, 30, 0, 0, "elapsed_same_day"),
         (2, 0, 30, 0, 0, 0, 23, 30, 0, 0, "elapsed_midnight_cross"),
         (2, 8, 0, 0, 0, 0, 8, 0, 0, 0, "elapsed_same_zero"),
@@ -490,9 +550,21 @@ fn register_time_only(reg: &mut SuiteRegistry) {
     }
 
     for &(txt, name, summary) in &[
-        ("24:00:00", "parse_err_24h", "\"24:00:00\" (C# 受理 vs dotrs 24:00:00 拒否)"),
-        ("12:00:00.", "parse_err_trailing_dot", "\"12:00:00.\" (C# 受理 vs dotrs 末尾ドット拒否)"),
-        ("12:00:00.1234567890", "parse_err_10digits", "\"12:00:00.1234567890\" (C# 受理 vs dotrs 10桁以上拒否)"),
+        (
+            "24:00:00",
+            "parse_err_24h",
+            "\"24:00:00\" (C# 受理 vs dotrs 24:00:00 拒否)",
+        ),
+        (
+            "12:00:00.",
+            "parse_err_trailing_dot",
+            "\"12:00:00.\" (C# 受理 vs dotrs 末尾ドット拒否)",
+        ),
+        (
+            "12:00:00.1234567890",
+            "parse_err_10digits",
+            "\"12:00:00.1234567890\" (C# 受理 vs dotrs 10桁以上拒否)",
+        ),
     ] {
         reg.add_with_verifier(
             "System",
@@ -587,20 +659,34 @@ fn check_date_epoch_and_default(
 ) -> Result<(), String> {
     let orig = expect_ok("csharp", orig_resp(resp)?)?;
     let mut r_c = PayloadReader::new(&orig.payload);
-    let c_num = r_c.read_i32().map_err(|e| format!("[csharp] デコード: {e}"))?;
-    let c_def = r_c.read_str().map_err(|e| format!("[csharp] デコード: {e}"))?;
-    r_c.ensure_exhausted().map_err(|e| format!("[csharp] 余剰: {e}"))?;
+    let c_num = r_c
+        .read_i32()
+        .map_err(|e| format!("[csharp] デコード: {e}"))?;
+    let c_def = r_c
+        .read_str()
+        .map_err(|e| format!("[csharp] デコード: {e}"))?;
+    r_c.ensure_exhausted()
+        .map_err(|e| format!("[csharp] 余剰: {e}"))?;
     if c_num != exp_csharp_daynum || c_def != "0001-01-01" {
-        return Err(format!("[csharp] DateOnly 期待不一致: num={c_num}, def={c_def}"));
+        return Err(format!(
+            "[csharp] DateOnly 期待不一致: num={c_num}, def={c_def}"
+        ));
     }
 
     let payload = check_dotrs_3env_ok(resp)?;
     let mut r_d = PayloadReader::new(payload);
-    let d_num = r_d.read_i32().map_err(|e| format!("[dotrs] デコード: {e}"))?;
-    let d_def = r_d.read_str().map_err(|e| format!("[dotrs] デコード: {e}"))?;
-    r_d.ensure_exhausted().map_err(|e| format!("[dotrs] 余剰: {e}"))?;
+    let d_num = r_d
+        .read_i32()
+        .map_err(|e| format!("[dotrs] デコード: {e}"))?;
+    let d_def = r_d
+        .read_str()
+        .map_err(|e| format!("[dotrs] デコード: {e}"))?;
+    r_d.ensure_exhausted()
+        .map_err(|e| format!("[dotrs] 余剰: {e}"))?;
     if d_num != exp_dotrs_epoch_days || d_def != "1970-01-01" {
-        return Err(format!("[dotrs] DateOnly 期待不一致: num={d_num}, def={d_def}"));
+        return Err(format!(
+            "[dotrs] DateOnly 期待不一致: num={d_num}, def={d_def}"
+        ));
     }
     Ok(())
 }
@@ -608,16 +694,24 @@ fn check_date_epoch_and_default(
 fn verify_date_and_time_changed(resp: &FourEnvResponses) -> Result<(), String> {
     let orig = expect_ok("csharp", orig_resp(resp)?)?;
     let mut r_c = PayloadReader::new(&orig.payload);
-    let c_ns = r_c.read_u32().map_err(|e| format!("[csharp] デコード: {e}"))?;
-    let c_iso = r_c.read_str().map_err(|e| format!("[csharp] デコード: {e}"))?;
+    let c_ns = r_c
+        .read_u32()
+        .map_err(|e| format!("[csharp] デコード: {e}"))?;
+    let c_iso = r_c
+        .read_str()
+        .map_err(|e| format!("[csharp] デコード: {e}"))?;
     if c_ns != 0 || c_iso != "2026-12-01T09:30:00.0000000Z" {
         return Err(format!("[csharp] and_time_utc 不一致: {c_iso}"));
     }
 
     let payload = check_dotrs_3env_ok(resp)?;
     let mut r_d = PayloadReader::new(payload);
-    let d_ns = r_d.read_u32().map_err(|e| format!("[dotrs] デコード: {e}"))?;
-    let d_iso = r_d.read_str().map_err(|e| format!("[dotrs] デコード: {e}"))?;
+    let d_ns = r_d
+        .read_u32()
+        .map_err(|e| format!("[dotrs] デコード: {e}"))?;
+    let d_iso = r_d
+        .read_str()
+        .map_err(|e| format!("[dotrs] デコード: {e}"))?;
     if d_ns != 0 || d_iso != "2026-12-01T09:30:00Z" {
         return Err(format!("[dotrs] and_time_utc 不一致: {d_iso}"));
     }
@@ -643,7 +737,9 @@ fn check_time_only_inspect(
     let ns = r.read_u32().map_err(|e| format!("デコード: {e}"))?;
     r.ensure_exhausted().map_err(|e| format!("余剰: {e}"))?;
     if (nsm, h, m, s, ms, ns) != (exp_nsm, exp_h, exp_m, exp_s, exp_ms, exp_ns) {
-        return Err(format!("TimeOnly 分解不一致: ({nsm}, {h}, {m}, {s}, {ms}, {ns})"));
+        return Err(format!(
+            "TimeOnly 分解不一致: ({nsm}, {h}, {m}, {s}, {ms}, {ns})"
+        ));
     }
     Ok(())
 }
@@ -657,8 +753,15 @@ fn verify_time_dotrs_extras(resp: &FourEnvResponses) -> Result<(), String> {
     let max_iso = r.read_str().map_err(|e| format!("デコード: {e}"))?;
     let sat_ok = r.read_bool().map_err(|e| format!("デコード: {e}"))?;
     r.ensure_exhausted().map_err(|e| format!("余剰: {e}"))?;
-    if !def_eq || mid_ns != 0 || max_ns != 86_399_999_999_999 || max_iso != "23:59:59.999999999" || !sat_ok {
-        return Err(format!("TimeOnly 定数/飽和不一致: max_iso={max_iso}, sat_ok={sat_ok}"));
+    if !def_eq
+        || mid_ns != 0
+        || max_ns != 86_399_999_999_999
+        || max_iso != "23:59:59.999999999"
+        || !sat_ok
+    {
+        return Err(format!(
+            "TimeOnly 定数/飽和不一致: max_iso={max_iso}, sat_ok={sat_ok}"
+        ));
     }
     Ok(())
 }

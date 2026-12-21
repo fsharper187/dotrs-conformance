@@ -450,8 +450,14 @@ fn verify_dotrs_builder_cleared(resp: &FourEnvResponses) -> Result<(), String> {
     let pairs = read_kv_pairs(&mut r)?;
     let _frag = r.read_option(|rd| rd.read_string())?;
     r.ensure_exhausted()?;
-    if as_str != "https://example.com/items" || path != "/items" || query.is_some() || !pairs.is_empty() {
-        return Err(format!("clear_query 期待値不一致: as_str={as_str}, query={query:?}"));
+    if as_str != "https://example.com/items"
+        || path != "/items"
+        || query.is_some()
+        || !pairs.is_empty()
+    {
+        return Err(format!(
+            "clear_query 期待値不一致: as_str={as_str}, query={query:?}"
+        ));
     }
     Ok(())
 }
@@ -464,7 +470,9 @@ fn verify_qp_url_plus_changed(resp: &FourEnvResponses) -> Result<(), String> {
     let _o_enc = ro.read_str()?;
     ro.ensure_exhausted()?;
     if o_pairs.first().map(|(k, v)| (k.as_str(), v.as_str())) != Some(("msg", "hello world!")) {
-        return Err(format!("[csharp] HttpUtility.ParseQueryString 期待値不一致: {o_pairs:?}"));
+        return Err(format!(
+            "[csharp] HttpUtility.ParseQueryString 期待値不一致: {o_pairs:?}"
+        ));
     }
 
     let payload = ensure_dotrs_three_ok(resp)?;
@@ -476,7 +484,9 @@ fn verify_qp_url_plus_changed(resp: &FourEnvResponses) -> Result<(), String> {
         || d_pairs.first().map(|(k, v)| (k.as_str(), v.as_str())) != Some(("msg", "hello+world!"))
         || d_pairs.get(1).map(|(k, v)| (k.as_str(), v.as_str())) != Some(("flag", ""))
     {
-        return Err(format!("[dotrs] QueryParams::parse 期待値不一致: {d_pairs:?}"));
+        return Err(format!(
+            "[dotrs] QueryParams::parse 期待値不一致: {d_pairs:?}"
+        ));
     }
     Ok(())
 }
@@ -514,7 +524,9 @@ fn verify_all_flags_true(resp: &FourEnvResponses) -> Result<(), String> {
     r.ensure_exhausted()?;
     for (idx, &ok) in flags.iter().enumerate() {
         if !ok {
-            return Err(format!("QueryParams::Operations チェック #{idx} が false でした"));
+            return Err(format!(
+                "QueryParams::Operations チェック #{idx} が false でした"
+            ));
         }
     }
     Ok(())

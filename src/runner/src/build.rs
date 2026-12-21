@@ -26,9 +26,8 @@ pub struct BuildSummary {
 /// 4 環境サーバー（csharp / dotrs-win / dotrs-glibc / dotrs-musl）を並列ビルドします。
 pub fn build_all_servers(repo_root: &PathBuf) -> Result<BuildSummary, String> {
     let total_sw = Stopwatch::start_new();
-    let results: Arc<Mutex<Vec<Option<BuildRecord>>>> = Arc::new(Mutex::new(alloc::vec![
-        None, None, None, None
-    ]));
+    let results: Arc<Mutex<Vec<Option<BuildRecord>>>> =
+        Arc::new(Mutex::new(alloc::vec![None, None, None, None]));
 
     let specs: [(&'static str, usize); 4] = [
         ("csharp (.NET 11)", 0),

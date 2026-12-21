@@ -89,7 +89,10 @@ fn build_markdown_string(
     out.push_str("| 指標 | 値 |\n");
     out.push_str("| :--- | :--- |\n");
     out.push_str(&format!("| 総合判定 | **{overall_badge}** |\n"));
-    out.push_str(&format!("| 登録テスト総数 | `{}` |\n", run_summary.total_defined));
+    out.push_str(&format!(
+        "| 登録テスト総数 | `{}` |\n",
+        run_summary.total_defined
+    ));
     out.push_str(&format!("| 実行件数 | `{}` |\n", run_summary.executed));
     out.push_str(&format!("| PASS | `{}` |\n", run_summary.passed));
     out.push_str(&format!("| FAIL | `{}` |\n\n", run_summary.failed));
@@ -135,7 +138,9 @@ fn build_markdown_string(
 
     out.push_str("## 5. FAIL ケース詳細\n\n");
     if run_summary.failed == 0 {
-        out.push_str("FAIL ケースは 0 件です。すべての実行ケースが 4 環境適合基準を満たしています。\n");
+        out.push_str(
+            "FAIL ケースは 0 件です。すべての実行ケースが 4 環境適合基準を満たしています。\n",
+        );
     } else {
         for r in &run_summary.results {
             if r.passed {

@@ -3,9 +3,7 @@ use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::sync::atomic::{AtomicBool, Ordering};
-use dotrs::System::IO::{
-    Directory, File, IoErrorKind, Read, Seek, SeekFrom, Write,
-};
+use dotrs::System::IO::{Directory, File, IoErrorKind, Read, Seek, SeekFrom, Write};
 use dotrs::System::Threading::{sleep_ms, spawn_thread};
 
 use super::{io_err_outcome, with_temp_dir};
@@ -24,17 +22,26 @@ pub fn register(reg: &mut HandlerRegistry) {
         handle_read_text_invalid_utf8_strict,
     );
     reg.register("System.IO.File.CreateNew", handle_create_new);
-    reg.register("System.IO.File.StreamReadWriteSeek", handle_stream_read_write_seek);
+    reg.register(
+        "System.IO.File.StreamReadWriteSeek",
+        handle_stream_read_write_seek,
+    );
     reg.register(
         "System.IO.File.StreamNegativeSeekError",
         handle_stream_negative_seek_error,
     );
-    reg.register("System.IO.File.OpenNotFoundError", handle_open_not_found_error);
+    reg.register(
+        "System.IO.File.OpenNotFoundError",
+        handle_open_not_found_error,
+    );
     reg.register(
         "System.IO.File.CreateTruncatesExisting",
         handle_create_truncates_existing,
     );
-    reg.register("System.IO.File.AppendBytesAndText", handle_append_bytes_and_text);
+    reg.register(
+        "System.IO.File.AppendBytesAndText",
+        handle_append_bytes_and_text,
+    );
     reg.register("System.IO.File.SetLen", handle_set_len);
     reg.register(
         "System.IO.File.SetLenReadOnlyHandleError",
@@ -45,7 +52,10 @@ pub fn register(reg: &mut HandlerRegistry) {
         "System.IO.File.LinesInvalidUtf8Error",
         handle_lines_invalid_utf8_error,
     );
-    reg.register("System.IO.File.WriteAllLinesNewLine", handle_write_all_lines_new_line);
+    reg.register(
+        "System.IO.File.WriteAllLinesNewLine",
+        handle_write_all_lines_new_line,
+    );
     reg.register("System.IO.File.WriteAtomic", handle_write_atomic);
     reg.register("System.IO.File.LockAndGuard", handle_lock_and_guard);
     reg.register(
@@ -107,7 +117,9 @@ fn handle_read_text_invalid_utf8_default(reader: &mut PayloadReader<'_>) -> RpcO
         match File::read_all_text(&path) {
             Ok(s) => Ok(RpcOutcome::ok_with(|w| w.write_str(&s))),
             Err(e) if e.kind() == IoErrorKind::InvalidUtf8 => Ok(io_err_outcome(&e)),
-            Err(e) => Ok(RpcOutcome::fatal(&format!("InvalidUtf8 以外のエラーです: {e}"))),
+            Err(e) => Ok(RpcOutcome::fatal(&format!(
+                "InvalidUtf8 以外のエラーです: {e}"
+            ))),
         }
     })
 }
@@ -127,7 +139,9 @@ fn handle_read_text_invalid_utf8_strict(reader: &mut PayloadReader<'_>) -> RpcOu
         match File::read_all_text(&path) {
             Ok(s) => Ok(RpcOutcome::ok_with(|w| w.write_str(&s))),
             Err(e) if e.kind() == IoErrorKind::InvalidUtf8 => Ok(io_err_outcome(&e)),
-            Err(e) => Ok(RpcOutcome::fatal(&format!("InvalidUtf8 以外のエラーです: {e}"))),
+            Err(e) => Ok(RpcOutcome::fatal(&format!(
+                "InvalidUtf8 以外のエラーです: {e}"
+            ))),
         }
     })
 }
@@ -417,71 +431,73 @@ fn handle_write_atomic(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         return RpcOutcome::fatal(&e);
     }
 
-    with_temp_dir(|dir| {
-        match case_kind {
-            0 => {
-                let path = dir.path().join("state.bin");
-                File::write_atomic(&path, b"OLD_STATE")?;
-                File::write_atomic(&path, b"NEW_STATE_0123456789")?;
-                let bytes = File::read_all_bytes(&path)?;
-                let entries = Directory::read_dir(dir.path())?;
-                if bytes != b"NEW_STATE_0123456789" {
-                    return Ok(RpcOutcome::expected_error("write_atomic の内容が一致しません"));
-                }
-                if entries.len() != 1 {
-                    return Ok(RpcOutcome::expected_error(
-                        "write_atomic 後に一時ファイルが残留しています",
-                    ));
-                }
-                Ok(RpcOutcome::ok_with(|w| {
-                    w.write_bool(true);
-                    w.write_bytes(&bytes);
-                    w.write_u32(entries.len() as u32);
-                }))
+    with_temp_dir(|dir| match case_kind {
+        0 => {
+            let path = dir.path().join("state.bin");
+            File::write_atomic(&path, b"OLD_STATE")?;
+            File::write_atomic(&path, b"NEW_STATE_0123456789")?;
+            let bytes = File::read_all_bytes(&path)?;
+            let entries = Directory::read_dir(dir.path())?;
+            if bytes != b"NEW_STATE_0123456789" {
+                return Ok(RpcOutcome::expected_error(
+                    "write_atomic の内容が一致しません",
+                ));
             }
-            1 => {
-                let path = dir.path().join("config.json");
-                File::write_atomic_text(&path, "{\"v\":1}")?;
-                File::write_atomic_text(&path, "{\"v\":2,\"jp\":\"日本語🚀\"}")?;
-                let text = File::read_all_text(&path)?;
-                let entries = Directory::read_dir(dir.path())?;
-                if text != "{\"v\":2,\"jp\":\"日本語🚀\"}" || entries.len() != 1 {
-                    return Ok(RpcOutcome::expected_error("write_atomic_text の結果が不正です"));
-                }
-                Ok(RpcOutcome::ok_with(|w| {
-                    w.write_bool(true);
-                    w.write_bytes(text.as_bytes());
-                    w.write_u32(entries.len() as u32);
-                }))
+            if entries.len() != 1 {
+                return Ok(RpcOutcome::expected_error(
+                    "write_atomic 後に一時ファイルが残留しています",
+                ));
             }
-            2 => {
-                let empty_err = File::write_atomic("", b"x")
-                    .err()
-                    .is_some_and(|e| e.kind() == IoErrorKind::InvalidInput);
-                let missing_parent = dir.path().join("no_parent").join("cfg.bin");
-                let not_found_err = File::write_atomic(&missing_parent, b"x")
-                    .err()
-                    .is_some_and(|e| e.kind() == IoErrorKind::NotFound);
-
-                let target_dir = dir.path().join("existing_dir");
-                Directory::create(&target_dir)?;
-                let dir_replace_err = File::write_atomic(&target_dir, b"overwrite_dir").is_err();
-                let entries = Directory::read_dir(dir.path())?;
-                let no_stray = entries.len() == 1 && Directory::exists(&target_dir);
-
-                if !(empty_err && not_found_err && dir_replace_err && no_stray) {
-                    return Ok(RpcOutcome::expected_error(
-                        "write_atomic 異常系チェックに失敗しました",
-                    ));
-                }
-                Ok(RpcOutcome::ok_with(|w| {
-                    w.write_bool(true);
-                    w.write_bytes(&[]);
-                    w.write_u32(entries.len() as u32);
-                }))
-            }
-            _ => Ok(RpcOutcome::fatal("未知の WriteAtomic case_kind です")),
+            Ok(RpcOutcome::ok_with(|w| {
+                w.write_bool(true);
+                w.write_bytes(&bytes);
+                w.write_u32(entries.len() as u32);
+            }))
         }
+        1 => {
+            let path = dir.path().join("config.json");
+            File::write_atomic_text(&path, "{\"v\":1}")?;
+            File::write_atomic_text(&path, "{\"v\":2,\"jp\":\"日本語🚀\"}")?;
+            let text = File::read_all_text(&path)?;
+            let entries = Directory::read_dir(dir.path())?;
+            if text != "{\"v\":2,\"jp\":\"日本語🚀\"}" || entries.len() != 1 {
+                return Ok(RpcOutcome::expected_error(
+                    "write_atomic_text の結果が不正です",
+                ));
+            }
+            Ok(RpcOutcome::ok_with(|w| {
+                w.write_bool(true);
+                w.write_bytes(text.as_bytes());
+                w.write_u32(entries.len() as u32);
+            }))
+        }
+        2 => {
+            let empty_err = File::write_atomic("", b"x")
+                .err()
+                .is_some_and(|e| e.kind() == IoErrorKind::InvalidInput);
+            let missing_parent = dir.path().join("no_parent").join("cfg.bin");
+            let not_found_err = File::write_atomic(&missing_parent, b"x")
+                .err()
+                .is_some_and(|e| e.kind() == IoErrorKind::NotFound);
+
+            let target_dir = dir.path().join("existing_dir");
+            Directory::create(&target_dir)?;
+            let dir_replace_err = File::write_atomic(&target_dir, b"overwrite_dir").is_err();
+            let entries = Directory::read_dir(dir.path())?;
+            let no_stray = entries.len() == 1 && Directory::exists(&target_dir);
+
+            if !(empty_err && not_found_err && dir_replace_err && no_stray) {
+                return Ok(RpcOutcome::expected_error(
+                    "write_atomic 異常系チェックに失敗しました",
+                ));
+            }
+            Ok(RpcOutcome::ok_with(|w| {
+                w.write_bool(true);
+                w.write_bytes(&[]);
+                w.write_u32(entries.len() as u32);
+            }))
+        }
+        _ => Ok(RpcOutcome::fatal("未知の WriteAtomic case_kind です")),
     })
 }
 
@@ -514,7 +530,7 @@ fn handle_lock_and_guard(reader: &mut PayloadReader<'_>) -> RpcOutcome {
                     None => {
                         return Ok(RpcOutcome::expected_error(
                             "unlock 後の try_lock_exclusive に失敗しました",
-                        ))
+                        ));
                     }
                 };
                 drop(guard2);
@@ -524,7 +540,7 @@ fn handle_lock_and_guard(reader: &mut PayloadReader<'_>) -> RpcOutcome {
                     None => {
                         return Ok(RpcOutcome::expected_error(
                             "Drop 解放後の try_lock_exclusive に失敗しました",
-                        ))
+                        ));
                     }
                 };
                 drop(guard3);

@@ -29,16 +29,25 @@ pub fn register(reg: &mut HandlerRegistry) {
     reg.register("System.IO.Path.WithExtension", handle_path_with_extension);
     reg.register("System.IO.Path.RelativeTo", handle_path_relative_to);
     reg.register("System.IO.Path.Normalize", handle_path_normalize);
-    reg.register("System.IO.Path.DotrsComponents", handle_path_dotrs_components);
+    reg.register(
+        "System.IO.Path.DotrsComponents",
+        handle_path_dotrs_components,
+    );
     reg.register(
         "System.IO.Path.DotrsPathBufAndAsPath",
         handle_path_dotrs_path_buf_and_as_path,
     );
-    reg.register("System.IO.Path.DotrsFsQueries", handle_path_dotrs_fs_queries);
+    reg.register(
+        "System.IO.Path.DotrsFsQueries",
+        handle_path_dotrs_fs_queries,
+    );
 
     // System.IO.Hashing
     reg.register("System.IO.Hashing.Crc32.Compute", handle_crc32_compute);
-    reg.register("System.IO.Hashing.XxHash64.Compute", handle_xxhash64_compute);
+    reg.register(
+        "System.IO.Hashing.XxHash64.Compute",
+        handle_xxhash64_compute,
+    );
 }
 
 fn handle_path_main_separator(reader: &mut PayloadReader<'_>) -> RpcOutcome {
@@ -222,7 +231,9 @@ fn handle_path_dotrs_components(reader: &mut PayloadReader<'_>) -> RpcOutcome {
     }
     let fused_none = comps.next().is_none() && comps.as_str().is_empty();
     let parent_opt = p.parent().map(|pp| String::from(pp.as_str()));
-    let stripped_opt = p.strip_prefix(strip_base).map(|sp| String::from(sp.as_str()));
+    let stripped_opt = p
+        .strip_prefix(strip_base)
+        .map(|sp| String::from(sp.as_str()));
     let normalized = p.normalize();
 
     RpcOutcome::ok_with(|w| {

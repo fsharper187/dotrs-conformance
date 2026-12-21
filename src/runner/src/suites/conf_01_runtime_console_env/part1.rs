@@ -192,7 +192,11 @@ pub(super) fn register(reg: &mut SuiteRegistry) {
         "parse_args_quotes_escapes_utf8",
         CompareMode::DotrsOnly,
         "クォート・空白・日本語UTF-8・エスケープ文字を含むコマンドライン分割",
-        |w| w.write_str("\"/opt/tools/dotrs app\" --flag \"日本語 引数\" \"a\\\"b\" \"sub\\\\dir\\\\\""),
+        |w| {
+            w.write_str(
+                "\"/opt/tools/dotrs app\" --flag \"日本語 引数\" \"a\\\"b\" \"sub\\\\dir\\\\\"",
+            )
+        },
         verifiers::verify_env_parse_args_complex,
     );
 

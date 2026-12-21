@@ -30,7 +30,10 @@ pub fn register(reg: &mut HandlerRegistry) {
         "System.IO.Cursor.ReadExactAndUtf8",
         handle_cursor_read_exact_and_utf8,
     );
-    reg.register("System.IO.Cursor.BufReadLines", handle_cursor_buf_read_lines);
+    reg.register(
+        "System.IO.Cursor.BufReadLines",
+        handle_cursor_buf_read_lines,
+    );
     reg.register(
         "System.IO.Cursor.AsyncReadWrite",
         handle_cursor_async_read_write,
@@ -434,22 +437,33 @@ fn handle_slice_cursor_read_primitives_le(reader: &mut PayloadReader<'_>) -> Rpc
     })();
 
     match res {
-        Ok((u8_v, i8_v, u16_v, i16_v, u32_v, i32_v, u64_v, i64_v, u128_v, i128_v, f32_v, f64_v)) => {
-            RpcOutcome::ok_with(|w| {
-                w.write_u8(u8_v);
-                w.write_u8(i8_v as u8);
-                w.write_u16(u16_v);
-                w.write_u16(i16_v as u16);
-                w.write_u32(u32_v);
-                w.write_i32(i32_v);
-                w.write_u64(u64_v);
-                w.write_i64(i64_v);
-                w.write_u128(u128_v);
-                w.write_i128(i128_v);
-                w.write_f32(f32_v);
-                w.write_f64(f64_v);
-            })
-        }
+        Ok((
+            u8_v,
+            i8_v,
+            u16_v,
+            i16_v,
+            u32_v,
+            i32_v,
+            u64_v,
+            i64_v,
+            u128_v,
+            i128_v,
+            f32_v,
+            f64_v,
+        )) => RpcOutcome::ok_with(|w| {
+            w.write_u8(u8_v);
+            w.write_u8(i8_v as u8);
+            w.write_u16(u16_v);
+            w.write_u16(i16_v as u16);
+            w.write_u32(u32_v);
+            w.write_i32(i32_v);
+            w.write_u64(u64_v);
+            w.write_i64(i64_v);
+            w.write_u128(u128_v);
+            w.write_i128(i128_v);
+            w.write_f32(f32_v);
+            w.write_f64(f64_v);
+        }),
         Err(e) => RpcOutcome::expected_error(&format!("{e}")),
     }
 }
@@ -475,7 +489,9 @@ fn handle_slice_cursor_read_primitives_be(reader: &mut PayloadReader<'_>) -> Rpc
         let i128_v = cur.read_i128_be()?;
         let f32_v = cur.read_f32_be()?;
         let f64_v = cur.read_f64_be()?;
-        Ok((u16_v, i16_v, u32_v, i32_v, u64_v, i64_v, u128_v, i128_v, f32_v, f64_v))
+        Ok((
+            u16_v, i16_v, u32_v, i32_v, u64_v, i64_v, u128_v, i128_v, f32_v, f64_v,
+        ))
     })();
 
     match res {
@@ -517,9 +533,7 @@ fn handle_slice_cursor_short_read_error(reader: &mut PayloadReader<'_>) -> RpcOu
     }
 }
 
-fn handle_slice_cursor_dotrs_zero_copy_and_rollback(
-    reader: &mut PayloadReader<'_>,
-) -> RpcOutcome {
+fn handle_slice_cursor_dotrs_zero_copy_and_rollback(reader: &mut PayloadReader<'_>) -> RpcOutcome {
     let data = match reader.read_bytes() {
         Ok(v) => v,
         Err(e) => return RpcOutcome::fatal(&e),
@@ -587,8 +601,8 @@ fn handle_slice_cursor_dotrs_zero_copy_and_rollback(
 
     let mut async_cur = SliceCursor::new(data);
     let mut async_all = Vec::new();
-    let async_ok = block_on(async_cur.read_to_end_async(&mut async_all)).is_ok()
-        && async_all == data;
+    let async_ok =
+        block_on(async_cur.read_to_end_async(&mut async_all)).is_ok() && async_all == data;
 
     let mut buf_cur = SliceCursor::new(data);
     let buf_avail = buf_cur.fill_buf().map(|s| s.len()).unwrap_or(0);

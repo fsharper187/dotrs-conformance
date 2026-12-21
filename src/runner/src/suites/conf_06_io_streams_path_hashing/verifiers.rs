@@ -82,7 +82,9 @@ pub fn verify_cursor_dotrs_traits_and_take(resp: &FourEnvResponses) -> Result<()
         return Err(format!("init_len 不一致: actual={init_len}"));
     }
     if line1 != "line1\r\n" || line1_n != 7 {
-        return Err(format!("read_line 改行保持不正: line1={line1:?}, n={line1_n}"));
+        return Err(format!(
+            "read_line 改行保持不正: line1={line1:?}, n={line1_n}"
+        ));
     }
     if until_buf != b"key:" {
         return Err(format!("read_until 不一致: {until_buf:?}"));
@@ -101,7 +103,9 @@ pub fn verify_cursor_dotrs_traits_and_take(resp: &FourEnvResponses) -> Result<()
         ));
     }
     if rest_after_rewind != expected {
-        return Err(String::from("into_inner 後 rewind 読み取り結果が不一致です"));
+        return Err(String::from(
+            "into_inner 後 rewind 読み取り結果が不一致です",
+        ));
     }
     Ok(())
 }
@@ -132,13 +136,19 @@ pub fn verify_slice_cursor_dotrs_rollback(resp: &FourEnvResponses) -> Result<(),
         ));
     }
     if peek1 != Some(b'M') || peek3.as_deref() != Some(b"MAG".as_slice()) || pos_after_peek != 0 {
-        return Err(String::from("peek_u8 / peek_slice で位置または値が不正です"));
+        return Err(String::from(
+            "peek_u8 / peek_slice で位置または値が不正です",
+        ));
     }
     if exact_slice != b"MAGIC" || !skipped_ok || until_opt.as_deref() != Some(b"KEY".as_slice()) {
-        return Err(String::from("read_exact_slice / skip / read_until が不一致です"));
+        return Err(String::from(
+            "read_exact_slice / skip / read_until が不一致です",
+        ));
     }
     if !all_rollback_ok {
-        return Err(String::from("失敗時の Atomic Rollback（position 不変）に違反しました"));
+        return Err(String::from(
+            "失敗時の Atomic Rollback（position 不変）に違反しました",
+        ));
     }
     if rem_bytes != b"VALUE" || rem_count != 5 || !async_ok {
         return Err(format!(
@@ -203,10 +213,14 @@ pub fn verify_buf_reader_dotrs_internals(resp: &FourEnvResponses) -> Result<(), 
         ));
     }
     if raw_line != "0123456\r\n" || first_line != [String::from("0123456")] {
-        return Err(format!("read_line / lines 差異不正: raw={raw_line:?}, first={first_line:?}"));
+        return Err(format!(
+            "read_line / lines 差異不正: raw={raw_line:?}, first={first_line:?}"
+        ));
     }
     if async_all != expected_data {
-        return Err(String::from("BufReader AsyncRead バイパス読み取り結果が不一致です"));
+        return Err(String::from(
+            "BufReader AsyncRead バイパス読み取り結果が不一致です",
+        ));
     }
     Ok(())
 }
@@ -286,7 +300,9 @@ pub fn verify_stream_copy_dotrs_take_bufwriter(resp: &FourEnvResponses) -> Resul
     r.ensure_exhausted()?;
 
     if copied != 11 || out != b"HEADER_BODY" {
-        return Err(format!("Take+BufWriter コピー不正: copied={copied}, out={out:?}"));
+        return Err(format!(
+            "Take+BufWriter コピー不正: copied={copied}, out={out:?}"
+        ));
     }
     Ok(())
 }

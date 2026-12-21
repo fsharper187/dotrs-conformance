@@ -68,7 +68,7 @@ fn register_ordered_dictionary(reg: &mut SuiteRegistry) {
                 (4, 0, "b", 0),   // remove("b") -> [a, c, d]
                 (5, 1, "", 0),    // remove_at(1) -> ("c", 30) -> [a, d]
                 (0, 0, "e", 5),
-                (11, 0, "", 10),  // retain(val >= 10) -> [a, d]
+                (11, 0, "", 10), // retain(val >= 10) -> [a, d]
             ];
             w.write_array(ops, |pw, (op, idx, k, v)| {
                 pw.write_u8(*op);
@@ -235,13 +235,7 @@ fn register_hash_set(reg: &mut SuiteRegistry) {
             &[10, 10, 20, 20],
             "空セットに対する重複入力対称差",
         ),
-        (
-            "clear_set",
-            &[10, 20, 30],
-            5,
-            &[],
-            "clear 後の空集合確認",
-        ),
+        ("clear_set", &[10, 20, 30], 5, &[], "clear 後の空集合確認"),
     ];
 
     for (name, init_a, op, arg_b, summary) in set_cases {
@@ -325,10 +319,10 @@ fn register_priority_queue(reg: &mut SuiteRegistry) {
                 ("max_bound", i32::MAX),
             ];
             let ops: &[(u8, &str, i32)] = &[
-                (3, "", 0),            // peek -> min_bound
-                (1, "", 0),            // dequeue -> min_bound
-                (0, "neg", -100),      // enqueue neg(-100)
-                (2, "", 0),            // dequeue_with_priority -> ("neg", -100)
+                (3, "", 0),       // peek -> min_bound
+                (1, "", 0),       // dequeue -> min_bound
+                (0, "neg", -100), // enqueue neg(-100)
+                (2, "", 0),       // dequeue_with_priority -> ("neg", -100)
                 (0, "urgent", -1),
             ];
             w.write_array(initial, |pw, (e, p)| {
@@ -352,8 +346,8 @@ fn register_priority_queue(reg: &mut SuiteRegistry) {
         |w| {
             let initial: &[(&str, i32)] = &[("t1", 10), ("t2", 20)];
             let ops: &[(u8, &str, i32)] = &[
-                (4, "bypass", 2),   // 2 < 10 -> そのまま返却
-                (4, "replace", 15), // 10 <= 15 -> t1(10) 取り出し + replace(15) 挿入
+                (4, "bypass", 2),     // 2 < 10 -> そのまま返却
+                (4, "replace", 15),   // 10 <= 15 -> t1(10) 取り出し + replace(15) 挿入
                 (5, "after_deq", 25), // dequeue_then_enqueue: replace(15) 取り出し + after_deq(25) 挿入
                 (6, "", 0),           // clear
                 (4, "on_empty", 5),   // 空キューで enqueue_dequeue -> そのまま返却
@@ -494,16 +488,16 @@ fn register_collection_aliases(reg: &mut SuiteRegistry) {
             let ops: &[(u8, i32, i32)] = &[
                 (0, 0, 10),
                 (0, 0, 30),
-                (1, 1, 20),   // [10, 20, 30]
-                (1, 10, 99),  // 範囲外 insert ガード -> false
-                (1, -1, 99),  // 負数 insert ガード -> false
-                (3, 1, 0),    // get(1) -> Some(20)
-                (3, 5, 0),    // get(5) -> None
-                (4, 1, 25),   // set(1, 25) -> true
-                (4, 9, 99),   // set(9, 99) -> false
-                (5, 0, 25),   // contains(25) -> true
-                (2, 0, 0),    // remove_at(0) -> Some(10)
-                (2, 99, 0),   // remove_at(99) -> None
+                (1, 1, 20),  // [10, 20, 30]
+                (1, 10, 99), // 範囲外 insert ガード -> false
+                (1, -1, 99), // 負数 insert ガード -> false
+                (3, 1, 0),   // get(1) -> Some(20)
+                (3, 5, 0),   // get(5) -> None
+                (4, 1, 25),  // set(1, 25) -> true
+                (4, 9, 99),  // set(9, 99) -> false
+                (5, 0, 25),  // contains(25) -> true
+                (2, 0, 0),   // remove_at(0) -> Some(10)
+                (2, 99, 0),  // remove_at(99) -> None
             ];
             w.write_array(ops, |pw, (op, idx, val)| {
                 pw.write_u8(*op);
@@ -569,13 +563,7 @@ fn register_collection_aliases(reg: &mut SuiteRegistry) {
         CompareMode::Exact,
         "Queue<T>: clear 後の空状態",
         |w| {
-            let ops: &[(u8, &str)] = &[
-                (0, "a"),
-                (0, "b"),
-                (3, ""),
-                (2, ""),
-                (0, "c"),
-            ];
+            let ops: &[(u8, &str)] = &[(0, "a"), (0, "b"), (3, ""), (2, ""), (0, "c")];
             w.write_array(ops, |pw, (op, s)| {
                 pw.write_u8(*op);
                 pw.write_str(s);
@@ -702,7 +690,9 @@ fn verify_od_remove_at_oob(resp: &FourEnvResponses) -> Result<(), String> {
     r.ensure_exhausted()?;
 
     if !is_none {
-        return Err(String::from("dotrs remove_at 範囲外が None を返しませんでした"));
+        return Err(String::from(
+            "dotrs remove_at 範囲外が None を返しませんでした",
+        ));
     }
     Ok(())
 }

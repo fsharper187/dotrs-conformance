@@ -64,11 +64,26 @@ pub(super) fn register(reg: &mut SuiteRegistry) {
     for (case_name, bad) in [
         ("parse_error_empty", ""),
         ("parse_error_non_guid", "not-a-guid"),
-        ("parse_error_too_short_35", "00112233-4455-6677-8899-aabbccddeef"),
-        ("parse_error_too_long_37", "00112233-4455-6677-8899-aabbccddeeff0"),
-        ("parse_error_hyphen_misaligned", "001122334455-6677-8899-aabbccddeeff"),
-        ("parse_error_mismatched_braces", "{00112233-4455-6677-8899-aabbccddeeff)"),
-        ("parse_error_non_hex_char", "00112233-4455-6677-8899-aabbccddeezz"),
+        (
+            "parse_error_too_short_35",
+            "00112233-4455-6677-8899-aabbccddeef",
+        ),
+        (
+            "parse_error_too_long_37",
+            "00112233-4455-6677-8899-aabbccddeeff0",
+        ),
+        (
+            "parse_error_hyphen_misaligned",
+            "001122334455-6677-8899-aabbccddeeff",
+        ),
+        (
+            "parse_error_mismatched_braces",
+            "{00112233-4455-6677-8899-aabbccddeeff)",
+        ),
+        (
+            "parse_error_non_hex_char",
+            "00112233-4455-6677-8899-aabbccddeezz",
+        ),
     ] {
         reg.add(
             "System",
@@ -428,7 +443,10 @@ pub(super) fn register(reg: &mut SuiteRegistry) {
         ("to_base64_3bytes_nopad", &[0x61u8, 0x62, 0x63]),
         ("to_base64_4bytes_pad2", &[0x61u8, 0x62, 0x63, 0x64]),
         ("to_base64_plus_slash_symbols", &[0xFBu8, 0xFF, 0xBF]),
-        ("to_base64_utf8_multibyte", "こんにちは🚀Base64テスト".as_bytes()),
+        (
+            "to_base64_utf8_multibyte",
+            "こんにちは🚀Base64テスト".as_bytes(),
+        ),
         ("to_base64_all_256_bytes", all_256.as_slice()),
     ] {
         reg.add(
@@ -449,7 +467,10 @@ pub(super) fn register(reg: &mut SuiteRegistry) {
         ("from_base64_3bytes", "YWJj"),
         ("from_base64_4bytes", "YWJjZA=="),
         ("from_base64_with_ascii_whitespace", "SGVs\r\n bG8=\t "),
-        ("from_base64_utf8_multibyte", "44GT44KT44Gr44Gh44Gv8J+agEJhc2U2NOODhuOCueODiA=="),
+        (
+            "from_base64_utf8_multibyte",
+            "44GT44KT44Gr44Gh44Gv8J+agEJhc2U2NOODhuOCueODiA==",
+        ),
     ] {
         reg.add(
             "System",
@@ -502,7 +523,10 @@ pub(super) fn register(reg: &mut SuiteRegistry) {
         ("to_base64url_2bytes", &[0xFBu8, 0xFF]),
         ("to_base64url_3bytes", &[0x61u8, 0x62, 0x63]),
         ("to_base64url_4bytes", &[0x61u8, 0x62, 0x63, 0x64]),
-        ("to_base64url_utf8_multibyte", "こんにちは🚀Base64Url".as_bytes()),
+        (
+            "to_base64url_utf8_multibyte",
+            "こんにちは🚀Base64Url".as_bytes(),
+        ),
         ("to_base64url_all_256_bytes", all_256.as_slice()),
     ] {
         reg.add(

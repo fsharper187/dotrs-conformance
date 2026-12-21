@@ -78,7 +78,9 @@ pub(crate) fn register(reg: &mut SuiteRegistry) {
         |w| {
             w.write_u8(0);
             w.write_bool(true);
-            w.write_str("global_k = gval\n[server]\nhost = 127.0.0.1\nport = 8080\n[db]\nurl = local\n");
+            w.write_str(
+                "global_k = gval\n[server]\nhost = 127.0.0.1\nport = 8080\n[db]\nurl = local\n",
+            );
             write_opt_str(w, Some("server"));
             w.write_str("port");
         },
@@ -86,7 +88,11 @@ pub(crate) fn register(reg: &mut SuiteRegistry) {
             let p = verify_dotrs_three_ok(resp)?;
             let v = decode_kv_inspect(p)?;
             check_eq("format_id", v.format_id, 0)?;
-            check_eq("sections", v.sections, alloc::vec![String::from("server"), String::from("db")])?;
+            check_eq(
+                "sections",
+                v.sections,
+                alloc::vec![String::from("server"), String::from("db")],
+            )?;
             check_eq(
                 "entries",
                 v.entries,
@@ -400,12 +406,27 @@ pub(crate) fn register(reg: &mut SuiteRegistry) {
 
     // 9. KeyValueError 構文エラー詳細検査 (INI / DotEnv / Properties)
     let err_cases: &[(&str, u8, &str, u32)] = &[
-        ("kv_err_ini_unclosed_section_line2", 0, "ok=1\n[unclosed\n", 2),
+        (
+            "kv_err_ini_unclosed_section_line2",
+            0,
+            "ok=1\n[unclosed\n",
+            2,
+        ),
         ("kv_err_ini_missing_equals", 0, "no_equals_here\n", 1),
         ("kv_err_ini_empty_section", 0, "[]\n", 1),
         ("kv_err_dotenv_space_in_key", 1, "BAD KEY=1\n", 1),
-        ("kv_err_dotenv_unclosed_quote", 1, "A=1\nUNCLOSED=\"abc\n", 2),
-        ("kv_err_dotenv_trailing_after_quote", 1, "Q=\"abc\" extra\n", 1),
+        (
+            "kv_err_dotenv_unclosed_quote",
+            1,
+            "A=1\nUNCLOSED=\"abc\n",
+            2,
+        ),
+        (
+            "kv_err_dotenv_trailing_after_quote",
+            1,
+            "Q=\"abc\" extra\n",
+            1,
+        ),
         ("kv_err_props_invalid_unicode_hex", 2, "k=\\u12G4\n", 1),
         ("kv_err_props_short_unicode", 2, "k=\\u12\n", 1),
         ("kv_err_props_bad_surrogate", 2, "k=\\uD800\\u0041\n", 1),

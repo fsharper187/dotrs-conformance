@@ -93,7 +93,10 @@ fn handle_ws_client_dotrs_features(reader: &mut PayloadReader<'_>) -> RpcOutcome
                     };
                     if let WebSocketMessage::Close(_) = ws_recv_msg(&mut tcp, &mut dec)? {
                         let mut wc = Vec::new();
-                        srv.encode_close(Some((WebSocketCloseStatus::NormalClosure, "ok")), &mut wc)?;
+                        srv.encode_close(
+                            Some((WebSocketCloseStatus::NormalClosure, "ok")),
+                            &mut wc,
+                        )?;
                         ws_send_wire(&mut tcp, &wc)?;
                     }
                     Ok(pong_ok && ping1_ok && ping2_ok)

@@ -14,16 +14,18 @@ use crate::protocol::{PayloadReader, RpcOutcome};
 use crate::server::HandlerRegistry;
 
 pub fn register(reg: &mut HandlerRegistry) {
-    reg.register("System.Text.Json.JsonLinesReader.Suite", handle_json_lines_reader_suite);
-    reg.register("System.Text.Json.JsonMacros.Suite", handle_json_macros_suite);
+    reg.register(
+        "System.Text.Json.JsonLinesReader.Suite",
+        handle_json_lines_reader_suite,
+    );
+    reg.register(
+        "System.Text.Json.JsonMacros.Suite",
+        handle_json_macros_suite,
+    );
 }
 
 fn check(cond: bool, msg: &str) -> Result<(), String> {
-    if cond {
-        Ok(())
-    } else {
-        Err(String::from(msg))
-    }
+    if cond { Ok(()) } else { Err(String::from(msg)) }
 }
 
 struct ChunkedReader<'a> {
@@ -54,7 +56,10 @@ impl<'a> Read for ChunkedReader<'a> {
             return Err(IoError::new(IoErrorKind::InvalidData, "チャンク範囲不正"));
         };
         let Some(dst) = buf.get_mut(..take) else {
-            return Err(IoError::new(IoErrorKind::InvalidData, "出力バッファ範囲不正"));
+            return Err(IoError::new(
+                IoErrorKind::InvalidData,
+                "出力バッファ範囲不正",
+            ));
         };
         dst.copy_from_slice(src);
         self.pos = end;
@@ -139,7 +144,10 @@ fn handle_json_lines_reader_suite(reader: &mut PayloadReader<'_>) -> RpcOutcome 
                 check(eof1.is_none() && eof2.is_none(), "EOF 後冪等性失敗")?;
 
                 let inner = lr.into_inner();
-                check(inner.position() as usize == payload.len(), "into_inner 位置不一致")?;
+                check(
+                    inner.position() as usize == payload.len(),
+                    "into_inner 位置不一致",
+                )?;
                 Ok(())
             })()
         }
@@ -179,7 +187,11 @@ fn handle_json_lines_reader_suite(reader: &mut PayloadReader<'_>) -> RpcOutcome 
                     .ok_or_else(|| String::from("2件目欠落"))?;
                 let eof = lr.next_item::<NdjsonItem>().map_err(|e| format!("{e}"))?;
                 check(
-                    item1.id == 1 && item1.tag == long_text && item2.id == 2 && item2.tag == "末尾🚀" && eof.is_none(),
+                    item1.id == 1
+                        && item1.tag == long_text
+                        && item2.id == 2
+                        && item2.tag == "末尾🚀"
+                        && eof.is_none(),
                     "分割読み取り・4096B超長大行復元不一致",
                 )?;
                 Ok(())
@@ -193,7 +205,8 @@ fn handle_json_lines_reader_suite(reader: &mut PayloadReader<'_>) -> RpcOutcome 
                     .with_allow_comments(true)
                     .with_allow_trailing_commas(true)
                     .with_property_name_case_insensitive(true);
-                let mut lr = JsonLinesReader::with_options(Cursor::new(jsonc_ndjson.as_slice()), opts);
+                let mut lr =
+                    JsonLinesReader::with_options(Cursor::new(jsonc_ndjson.as_slice()), opts);
                 let mut items = Vec::new();
                 while let Some(it) = lr.next_item::<NdjsonItem>().map_err(|e| format!("{e}"))? {
                     items.push(it);
@@ -255,8 +268,16 @@ fn handle_json_lines_reader_suite(reader: &mut PayloadReader<'_>) -> RpcOutcome 
                 let i2 = lr_item.next_item_async::<NdjsonItem>().await?;
                 let i3 = lr_item.next_item_async::<NdjsonItem>().await?;
 
-                Ok(v1.as_ref().and_then(|v| v.pointer("/id")).and_then(JsonValue::as_u64) == Some(100)
-                    && v2.as_ref().and_then(|v| v.pointer("/tag")).and_then(JsonValue::as_str) == Some("async-2")
+                Ok(v1
+                    .as_ref()
+                    .and_then(|v| v.pointer("/id"))
+                    .and_then(JsonValue::as_u64)
+                    == Some(100)
+                    && v2
+                        .as_ref()
+                        .and_then(|v| v.pointer("/tag"))
+                        .and_then(JsonValue::as_str)
+                        == Some("async-2")
                     && v3.is_none()
                     && i1 == Some(a)
                     && i2 == Some(b)
@@ -278,12 +299,19 @@ fn handle_json_lines_reader_suite(reader: &mut PayloadReader<'_>) -> RpcOutcome 
                     .next_value()
                     .err()
                     .ok_or_else(|| String::from("3行目構文エラー期待"))?;
-                check(syn_err.line() == 3 && syn_err.column() >= 1, "構文エラー行番号不一致")?;
+                check(
+                    syn_err.line() == 3 && syn_err.column() >= 1,
+                    "構文エラー行番号不一致",
+                )?;
 
                 let bad_type = b"{\"id\":1,\"tag\":\"a\"}\n\n{\"id\":2,\"tag\":\"b\"}\n{\"id\":\"NaN\",\"tag\":\"c\"}\n";
                 let mut lr_typ = JsonLinesReader::new(Cursor::new(bad_type.as_slice()));
-                let _ = lr_typ.next_item::<NdjsonItem>().map_err(|e| format!("{e}"))?;
-                let _ = lr_typ.next_item::<NdjsonItem>().map_err(|e| format!("{e}"))?;
+                let _ = lr_typ
+                    .next_item::<NdjsonItem>()
+                    .map_err(|e| format!("{e}"))?;
+                let _ = lr_typ
+                    .next_item::<NdjsonItem>()
+                    .map_err(|e| format!("{e}"))?;
                 let typ_err = lr_typ
                     .next_item::<NdjsonItem>()
                     .err()
@@ -395,8 +423,14 @@ fn handle_json_macros_suite(reader: &mut PayloadReader<'_>) -> RpcOutcome {
                     "nested": { "ok": true, },
                 });
                 check(v_null.is_null(), "json!(null) 失敗")?;
-                check(v_arr_empty.as_array().is_some_and(<[JsonValue]>::is_empty), "json!([]) 失敗")?;
-                check(v_obj_empty.as_object().is_some_and(|o| o.is_empty()), "json!({}) 失敗")?;
+                check(
+                    v_arr_empty.as_array().is_some_and(<[JsonValue]>::is_empty),
+                    "json!([]) 失敗",
+                )?;
+                check(
+                    v_obj_empty.as_object().is_some_and(|o| o.is_empty()),
+                    "json!({}) 失敗",
+                )?;
                 check(
                     doc.pointer("/service").and_then(JsonValue::as_str) == Some("dotrs-api")
                         && doc.pointer("/port").and_then(JsonValue::as_u64) == Some(8443)
@@ -412,11 +446,15 @@ fn handle_json_macros_suite(reader: &mut PayloadReader<'_>) -> RpcOutcome {
             // impl_json_struct! リネーム・デフォルト遅延評価・任意フィールド・必須欠落・型エラー・大文字小文字無視・null除外
             (|| {
                 let before = DEFAULT_EVAL_COUNT.load(Ordering::Relaxed);
-                let explicit_input = r#"{"host":"api.local","listenPort":9000,"tlsEnabled":true,"state":"Done"}"#;
+                let explicit_input =
+                    r#"{"host":"api.local","listenPort":9000,"tlsEnabled":true,"state":"Done"}"#;
                 let cfg1: MacroAppConfig =
                     JsonSerializer::deserialize(explicit_input).map_err(|e| format!("{e}"))?;
                 let after_explicit = DEFAULT_EVAL_COUNT.load(Ordering::Relaxed);
-                check(after_explicit == before, "キー存在時にデフォルト式が評価された")?;
+                check(
+                    after_explicit == before,
+                    "キー存在時にデフォルト式が評価された",
+                )?;
                 check(
                     cfg1 == MacroAppConfig {
                         host: String::from("api.local"),
@@ -432,7 +470,10 @@ fn handle_json_macros_suite(reader: &mut PayloadReader<'_>) -> RpcOutcome {
                 let cfg2: MacroAppConfig =
                     JsonSerializer::deserialize(omitted_input).map_err(|e| format!("{e}"))?;
                 let after_omitted = DEFAULT_EVAL_COUNT.load(Ordering::Relaxed);
-                check(after_omitted == before.saturating_add(1), "キー不在時にデフォルト式が呼ばれない")?;
+                check(
+                    after_omitted == before.saturating_add(1),
+                    "キー不在時にデフォルト式が呼ばれない",
+                )?;
                 check(
                     cfg2 == MacroAppConfig {
                         host: String::from("127.0.0.1"),
@@ -480,17 +521,23 @@ fn handle_json_macros_suite(reader: &mut PayloadReader<'_>) -> RpcOutcome {
                 )?;
 
                 // デフォルト値付き非 Option フィールドに明示 null が来た場合は型不一致エラー
-                let null_on_default =
-                    JsonSerializer::deserialize::<MacroAppConfig>(r#"{"tlsEnabled":true,"listenPort":null}"#);
-                check(null_on_default.is_err(), "デフォルト付き非Optionへの null 拒否失敗")?;
+                let null_on_default = JsonSerializer::deserialize::<MacroAppConfig>(
+                    r#"{"tlsEnabled":true,"listenPort":null}"#,
+                );
+                check(
+                    null_on_default.is_err(),
+                    "デフォルト付き非Optionへの null 拒否失敗",
+                )?;
                 Ok(())
             })()
         }
         2 => {
             // impl_json_enum! 往復・大文字小文字無視・不正バリアント・非文字列・From<Enum>
             (|| {
-                let s1 = JsonSerializer::serialize(&TaskState::Queued).map_err(|e| format!("{e}"))?;
-                let s2 = JsonSerializer::serialize(&TaskState::InProgress).map_err(|e| format!("{e}"))?;
+                let s1 =
+                    JsonSerializer::serialize(&TaskState::Queued).map_err(|e| format!("{e}"))?;
+                let s2 = JsonSerializer::serialize(&TaskState::InProgress)
+                    .map_err(|e| format!("{e}"))?;
                 let s3 = JsonSerializer::serialize(&TaskState::Done).map_err(|e| format!("{e}"))?;
                 check(
                     s1 == r#""queued""# && s2 == r#""in_progress""# && s3 == r#""Done""#,
@@ -506,9 +553,13 @@ fn handle_json_macros_suite(reader: &mut PayloadReader<'_>) -> RpcOutcome {
                 )?;
 
                 let ci_opts = JsonOptions::new().with_property_name_case_insensitive(true);
-                let d_ci: TaskState = JsonSerializer::deserialize_with_options(r#""DONE""#, &ci_opts)
-                    .map_err(|e| format!("{e}"))?;
-                check(d_ci == TaskState::Done, "impl_json_enum! case-insensitive 失敗")?;
+                let d_ci: TaskState =
+                    JsonSerializer::deserialize_with_options(r#""DONE""#, &ci_opts)
+                        .map_err(|e| format!("{e}"))?;
+                check(
+                    d_ci == TaskState::Done,
+                    "impl_json_enum! case-insensitive 失敗",
+                )?;
 
                 let bad_var = JsonSerializer::deserialize::<TaskState>(r#""unknown""#);
                 check(
@@ -523,7 +574,10 @@ fn handle_json_macros_suite(reader: &mut PayloadReader<'_>) -> RpcOutcome {
                 )?;
 
                 let jv = JsonValue::from(TaskState::InProgress);
-                check(jv.as_str() == Some("in_progress"), "From<Enum> for JsonValue 失敗")?;
+                check(
+                    jv.as_str() == Some("in_progress"),
+                    "From<Enum> for JsonValue 失敗",
+                )?;
                 Ok(())
             })()
         }

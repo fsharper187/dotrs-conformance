@@ -2,6 +2,7 @@ mod helpers;
 mod part1;
 mod part2;
 mod part3;
+mod part3b;
 mod part4;
 
 use crate::engine::SuiteRegistry;
@@ -11,5 +12,6 @@ pub fn register(reg: &mut SuiteRegistry) {
     part1::register(reg);
     part2::register(reg);
     part3::register(reg);
+    part3b::register(reg);
     part4::register(reg);
 }

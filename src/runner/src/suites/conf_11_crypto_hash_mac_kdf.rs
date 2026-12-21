@@ -7,7 +7,9 @@ use crate::client::FourEnvResponses;
 use crate::engine::SuiteRegistry;
 
 mod part1;
+mod part1b;
 mod part2;
+mod part2b;
 
 pub(super) const NS: &str = "System.Security.Cryptography";
 pub(super) const ALG_SHA256: u8 = 0;
@@ -18,7 +20,9 @@ pub(super) const ALG_SHA1: u8 = 3;
 /// フェーズ 2 ユニット `conf-11`（`System.Security.Cryptography` 前半：CSPRNG・ゼロ化・ハッシュ・MAC・KDF）のテストスイートを登録します。
 pub fn register(reg: &mut SuiteRegistry) {
     part1::register(reg);
+    part1b::register(reg);
     part2::register(reg);
+    part2b::register(reg);
 }
 
 pub(super) fn write_opt_bytes(w: &mut PayloadWriter, opt: Option<&[u8]>) {
@@ -50,7 +54,10 @@ const fn hex_nibble(b: u8) -> Option<u8> {
     }
 }
 
-pub(super) fn expect_ok_bytes(env: &str, res: &Result<RpcOutcome, String>) -> Result<Vec<u8>, String> {
+pub(super) fn expect_ok_bytes(
+    env: &str,
+    res: &Result<RpcOutcome, String>,
+) -> Result<Vec<u8>, String> {
     let out = match res {
         Ok(o) => o,
         Err(e) => return Err(format!("[{env}] 通信エラー: {e}")),
@@ -73,7 +80,10 @@ pub(super) fn expect_ok_bytes(env: &str, res: &Result<RpcOutcome, String>) -> Re
     Ok(bytes)
 }
 
-pub(super) fn verify_exact_and_hex(resp: &FourEnvResponses, expected_hex: &str) -> Result<(), String> {
+pub(super) fn verify_exact_and_hex(
+    resp: &FourEnvResponses,
+    expected_hex: &str,
+) -> Result<(), String> {
     let expected = decode_hex(expected_hex)
         .ok_or_else(|| format!("期待 Hex 文字列が不正です: {expected_hex}"))?;
     let orig = resp
@@ -137,7 +147,10 @@ pub(super) fn verify_dotrs_bool_true(resp: &FourEnvResponses) -> Result<(), Stri
         };
         if out.status != RpcStatus::Ok {
             let detail = String::from_utf8_lossy(&out.payload);
-            return Err(format!("[{env}] Status=0 を期待しましたが {:?}: {detail}", out.status));
+            return Err(format!(
+                "[{env}] Status=0 を期待しましたが {:?}: {detail}",
+                out.status
+            ));
         }
         let mut r = PayloadReader::new(&out.payload);
         let ok = r

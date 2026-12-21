@@ -72,7 +72,11 @@ fn register_compile_cases(reg: &mut SuiteRegistry) {
     );
 
     let syntax_errs: &[(&str, &str, &str)] = &[
-        ("regex_compile_err_unclosed_paren", r"(abc", "未閉じ開き括弧"),
+        (
+            "regex_compile_err_unclosed_paren",
+            r"(abc",
+            "未閉じ開き括弧",
+        ),
         (
             "regex_compile_err_unmatched_close_paren",
             r"abc)",
@@ -103,7 +107,11 @@ fn register_compile_cases(reg: &mut SuiteRegistry) {
             r"abc\",
             "末尾単独バックスラッシュ",
         ),
-        ("regex_compile_err_unknown_escape", r"\q", "未知のエスケープ"),
+        (
+            "regex_compile_err_unknown_escape",
+            r"\q",
+            "未知のエスケープ",
+        ),
         (
             "regex_compile_err_invalid_hex_escape",
             r"\x1",
@@ -691,13 +699,7 @@ fn verify_dotrs_extras_1(resp: &FourEnvResponses) -> Result<(), String> {
     let rm_ok = r.read_bool()?;
     let empty_match_ok = r.read_bool()?;
     r.ensure_exhausted()?;
-    if !err_ok
-        || !err_display.contains("4")
-        || !clone_ok
-        || !vm_ok
-        || !rm_ok
-        || !empty_match_ok
-    {
+    if !err_ok || !err_display.contains("4") || !clone_ok || !vm_ok || !rm_ok || !empty_match_ok {
         return Err(format!(
             "DotrsExtras mode=1 不正: err_ok={err_ok}, clone={clone_ok}, vm={vm_ok}, rm={rm_ok}, empty={empty_match_ok}"
         ));
@@ -727,7 +729,9 @@ fn verify_dotrs_extras_2(resp: &FourEnvResponses) -> Result<(), String> {
         || split_one != vec![String::from("a1b2c")]
         || unescaped != "🚀OK"
     {
-        return Err(String::from("DotrsExtras mode=2 の検証値が仕様期待値と不一致です"));
+        return Err(String::from(
+            "DotrsExtras mode=2 の検証値が仕様期待値と不一致です",
+        ));
     }
     Ok(())
 }

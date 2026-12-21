@@ -199,15 +199,17 @@ pub fn execute_suites(
         let cases_c = Arc::clone(&cases_arc);
         let out_c = Arc::clone(&out_slots);
 
-        let Some(handle) = spawn_thread(move || loop {
-            let idx = idx_c.fetch_add(1, Ordering::Relaxed);
-            let Some(tc) = cases_c.get(idx) else {
-                break;
-            };
-            let res = run_single_case(&pool_c, tc);
-            let mut guard = out_c.lock();
-            if let Some(slot) = guard.get_mut(idx) {
-                *slot = Some(res);
+        let Some(handle) = spawn_thread(move || {
+            loop {
+                let idx = idx_c.fetch_add(1, Ordering::Relaxed);
+                let Some(tc) = cases_c.get(idx) else {
+                    break;
+                };
+                let res = run_single_case(&pool_c, tc);
+                let mut guard = out_c.lock();
+                if let Some(slot) = guard.get_mut(idx) {
+                    *slot = Some(res);
+                }
             }
         }) else {
             return Err(String::from("テストワーカースレッドの起動に失敗しました"));
@@ -382,7 +384,10 @@ fn expect_ok_or_expected<'a>(
 ) -> Result<&'a RpcOutcome, String> {
     match res {
         Ok(out) if out.status == RpcStatus::Ok || out.status == RpcStatus::ExpectedError => Ok(out),
-        Ok(out) => Err(format!("[{env}] 予期しないステータス {:?} です", out.status)),
+        Ok(out) => Err(format!(
+            "[{env}] 予期しないステータス {:?} です",
+            out.status
+        )),
         Err(e) => Err(format!("[{env}] エラー: {e}")),
     }
 }
@@ -399,7 +404,11 @@ fn ensure_bytes_equal(env: &str, actual: &[u8], expected: &[u8]) -> Result<(), S
     ))
 }
 
-fn ensure_outcome_equal(env: &str, actual: &RpcOutcome, expected: &RpcOutcome) -> Result<(), String> {
+fn ensure_outcome_equal(
+    env: &str,
+    actual: &RpcOutcome,
+    expected: &RpcOutcome,
+) -> Result<(), String> {
     if actual.status != expected.status {
         return Err(format!(
             "[{env}] ステータス不一致 (actual={:?}, expected={:?})",

@@ -3,9 +3,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use dotrs_conformance_shared::PayloadReader;
 
-use super::{
-    expect_expected_error_env, expect_ok_env, expect_orig, verify_dotrs_ok_bool_true,
-};
+use super::{expect_expected_error_env, expect_ok_env, expect_orig, verify_dotrs_ok_bool_true};
 use crate::client::FourEnvResponses;
 use crate::engine::{CompareMode, SuiteRegistry};
 
@@ -501,13 +499,13 @@ fn verify_write_atomic(resp: &FourEnvResponses) -> Result<(), String> {
     let m = expect_ok_env("dotrs-musl", &resp.musl)?;
 
     if w.payload != g.payload || w.payload != m.payload {
-        return Err(String::from("write_atomic の dotrs 3 環境間ペイロードが不一致です"));
+        return Err(String::from(
+            "write_atomic の dotrs 3 環境間ペイロードが不一致です",
+        ));
     }
 
     let mut r = PayloadReader::new(&w.payload);
-    let ok = r
-        .read_bool()
-        .map_err(|e| format!("ok デコード失敗: {e}"))?;
+    let ok = r.read_bool().map_err(|e| format!("ok デコード失敗: {e}"))?;
     let _bytes = r
         .read_bytes()
         .map_err(|e| format!("bytes デコード失敗: {e}"))?;
@@ -518,7 +516,9 @@ fn verify_write_atomic(resp: &FourEnvResponses) -> Result<(), String> {
         .map_err(|e| format!("余剰バイト: {e}"))?;
 
     if !ok || count != 1 {
-        return Err(format!("write_atomic 検証不正: ok={ok}, entry_count={count}"));
+        return Err(format!(
+            "write_atomic 検証不正: ok={ok}, entry_count={count}"
+        ));
     }
     Ok(())
 }
@@ -532,7 +532,9 @@ fn verify_file_delete_missing_changed(resp: &FourEnvResponses) -> Result<(), Str
     r.ensure_exhausted()
         .map_err(|e| format!("[csharp] 余剰バイト: {e}"))?;
     if !ok {
-        return Err(String::from("[csharp] File.Delete(missing) の結果が false でした"));
+        return Err(String::from(
+            "[csharp] File.Delete(missing) の結果が false でした",
+        ));
     }
 
     expect_expected_error_env("dotrs-win", &resp.win)?;
@@ -542,10 +544,14 @@ fn verify_file_delete_missing_changed(resp: &FourEnvResponses) -> Result<(), Str
 }
 
 fn verify_symlink_file(resp: &FourEnvResponses) -> Result<(), String> {
-    let decode = |env: &str, res: &Result<dotrs_conformance_shared::RpcOutcome, String>| -> Result<String, String> {
+    let decode = |env: &str,
+                  res: &Result<dotrs_conformance_shared::RpcOutcome, String>|
+     -> Result<String, String> {
         let out = expect_ok_env(env, res)?;
         let mut r = PayloadReader::new(&out.payload);
-        let status = r.read_string().map_err(|e| format!("[{env}] status 失敗: {e}"))?;
+        let status = r
+            .read_string()
+            .map_err(|e| format!("[{env}] status 失敗: {e}"))?;
         let b1 = r.read_bool().map_err(|e| format!("[{env}] b1 失敗: {e}"))?;
         let b2 = r.read_bool().map_err(|e| format!("[{env}] b2 失敗: {e}"))?;
         let b3 = r.read_bool().map_err(|e| format!("[{env}] b3 失敗: {e}"))?;
@@ -554,7 +560,8 @@ fn verify_symlink_file(resp: &FourEnvResponses) -> Result<(), String> {
         let b5 = r.read_bool().map_err(|e| format!("[{env}] b5 失敗: {e}"))?;
         let b6 = r.read_bool().map_err(|e| format!("[{env}] b6 失敗: {e}"))?;
         let b7 = r.read_bool().map_err(|e| format!("[{env}] b7 失敗: {e}"))?;
-        r.ensure_exhausted().map_err(|e| format!("[{env}] 余剰バイト: {e}"))?;
+        r.ensure_exhausted()
+            .map_err(|e| format!("[{env}] 余剰バイト: {e}"))?;
 
         if status == "ok" {
             if !(b1 && b2 && !b3 && ft == 2 && b4 && b5 && b6 && b7) {

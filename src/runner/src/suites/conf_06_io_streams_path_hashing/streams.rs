@@ -372,13 +372,7 @@ pub fn register(reg: &mut SuiteRegistry) {
         "容量 7 でのバッファ滞留・超過フラッシュ・直接書込・seek・flush",
         |w| {
             w.write_u32(7);
-            let chunks: [&[u8]; 5] = [
-                b"AB",
-                b"CDE",
-                b"FGHI",
-                b"0123456789",
-                b"tail",
-            ];
+            let chunks: [&[u8]; 5] = [b"AB", b"CDE", b"FGHI", b"0123456789", b"tail"];
             w.write_array(&chunks, |pw, c| pw.write_bytes(c));
             w.write_u64(5);
             w.write_bytes(b"PATCH");

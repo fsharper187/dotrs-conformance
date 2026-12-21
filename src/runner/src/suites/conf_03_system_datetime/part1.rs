@@ -241,7 +241,9 @@ pub fn register(reg: &mut SuiteRegistry) {
         |resp| {
             let orig = expect_ok("csharp", orig_resp(resp)?)?;
             let mut r = PayloadReader::new(&orig.payload);
-            let ns = r.read_i128().map_err(|e| format!("[csharp] i128 失敗: {e}"))?;
+            let ns = r
+                .read_i128()
+                .map_err(|e| format!("[csharp] i128 失敗: {e}"))?;
             if ns != 864_000_000_000_000 {
                 return Err(format!("[csharp] 10 日期待値不一致: {ns}"));
             }
@@ -393,7 +395,9 @@ fn check_from_nanos(
     let neg = r.read_bool().map_err(|e| format!("デコード: {e}"))?;
     r.ensure_exhausted().map_err(|e| format!("余剰: {e}"))?;
     if (total, days, hours, mins, secs, ms, us, ns, neg)
-        != (exp_total, exp_days, exp_hours, exp_mins, exp_secs, exp_ms, exp_us, exp_ns, exp_neg)
+        != (
+            exp_total, exp_days, exp_hours, exp_mins, exp_secs, exp_ms, exp_us, exp_ns, exp_neg,
+        )
     {
         return Err(String::from("TimeSpan ナノ秒分解値が期待と一致しません"));
     }
@@ -415,7 +419,9 @@ fn check_duration_interop(
     let rt = r.read_bool().map_err(|e| format!("デコード: {e}"))?;
     r.ensure_exhausted().map_err(|e| format!("余剰: {e}"))?;
     if (has, secs, sub, rt) != (exp_has, exp_secs, exp_sub_ns, exp_rt) {
-        return Err(format!("Duration 相互変換不一致: ({has}, {secs}, {sub}, {rt})"));
+        return Err(format!(
+            "Duration 相互変換不一致: ({has}, {secs}, {sub}, {rt})"
+        ));
     }
     Ok(())
 }

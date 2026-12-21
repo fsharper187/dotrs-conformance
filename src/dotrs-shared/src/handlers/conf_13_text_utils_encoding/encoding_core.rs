@@ -12,7 +12,10 @@ use crate::server::HandlerRegistry;
 
 pub(crate) fn register(reg: &mut HandlerRegistry) {
     reg.register("System.Text.Encoding.Metadata", handle_metadata);
-    reg.register("System.Text.Encoding.ResolveNameAndCodePage", handle_resolve_name_cp);
+    reg.register(
+        "System.Text.Encoding.ResolveNameAndCodePage",
+        handle_resolve_name_cp,
+    );
     reg.register("System.Text.Encoding.EncodeStrict", handle_encode_strict);
     reg.register("System.Text.Encoding.DecodeStrict", handle_decode_strict);
     reg.register("System.Text.Encoding.DecodeKeepBom", handle_decode_keep_bom);
@@ -23,7 +26,10 @@ pub(crate) fn register(reg: &mut HandlerRegistry) {
     reg.register("System.Text.Encoding.WithOptions", handle_with_options);
     reg.register("System.Text.Encoding.ErrorInspect", handle_error_inspect);
     reg.register("System.Text.Encoding.MapsAndHooks", handle_maps_and_hooks);
-    reg.register("System.Text.Encoding.NormalizeSymbols", handle_normalize_symbols);
+    reg.register(
+        "System.Text.Encoding.NormalizeSymbols",
+        handle_normalize_symbols,
+    );
     reg.register("System.Text.Encoding.Detect", handle_detect);
     reg.register("System.Text.Encoding.FixedField", handle_fixed_field);
 }
@@ -344,12 +350,16 @@ fn handle_error_inspect(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         };
         let opts = EncodingOptions::new().with_accept_compat_variants_on_encode(accept_compat);
         match enc.encode_with_options(text, opts) {
-            Ok(_) => return RpcOutcome::expected_error("エンコードエラーを期待しましたが成功しました"),
+            Ok(_) => {
+                return RpcOutcome::expected_error("エンコードエラーを期待しましたが成功しました");
+            }
             Err(e) => e,
         }
     } else {
         match enc.decode(input) {
-            Ok(_) => return RpcOutcome::expected_error("デコードエラーを期待しましたが成功しました"),
+            Ok(_) => {
+                return RpcOutcome::expected_error("デコードエラーを期待しましたが成功しました");
+            }
             Err(e) => e,
         }
     };
@@ -409,10 +419,8 @@ fn handle_maps_and_hooks(reader: &mut PayloadReader<'_>) -> RpcOutcome {
 
     match case_kind {
         0 => {
-            static SORTED_GAIJI: &[(&[u8], &str)] = &[
-                (b"\xF0\x40", "[外字1]"),
-                (b"\xF0\x41", "[外字2]"),
-            ];
+            static SORTED_GAIJI: &[(&[u8], &str)] =
+                &[(b"\xF0\x40", "[外字1]"), (b"\xF0\x41", "[外字2]")];
             let map = DecodeMap::from_sorted_slice(SORTED_GAIJI);
             let hit = map.lookup(b"\xF0\x41").unwrap_or("");
             let miss = map.lookup(b"\xF0\x42").is_none();
@@ -644,7 +652,9 @@ fn handle_fixed_field(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         }
         3 => {
             let Ok(text) = core::str::from_utf8(input) else {
-                return RpcOutcome::fatal("encode_fixed_field_lossy 用入力が有効な UTF-8 ではありません");
+                return RpcOutcome::fatal(
+                    "encode_fixed_field_lossy 用入力が有効な UTF-8 ではありません",
+                );
             };
             let bytes = enc.encode_fixed_field_lossy(text, limit_or_len, dir, pad);
             RpcOutcome::ok_with(|w| w.write_bytes(&bytes))

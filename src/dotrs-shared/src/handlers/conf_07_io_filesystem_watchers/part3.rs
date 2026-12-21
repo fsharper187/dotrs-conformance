@@ -1,8 +1,6 @@
 use alloc::string::String;
 use alloc::vec::Vec;
-use dotrs::System::IO::{
-    Directory, File, FileType, IoErrorKind, WalkOptions,
-};
+use dotrs::System::IO::{Directory, File, FileType, IoErrorKind, WalkOptions};
 
 use super::{file_type_code, rel_unix_path, with_temp_dir};
 use crate::protocol::{PayloadReader, RpcOutcome};
@@ -19,7 +17,10 @@ pub fn register(reg: &mut HandlerRegistry) {
     );
     reg.register("System.IO.Directory.ErrorCases", handle_error_cases);
     reg.register("System.IO.Directory.ReadDirSorted", handle_read_dir_sorted);
-    reg.register("System.IO.Directory.DirEntryDetails", handle_dir_entry_details);
+    reg.register(
+        "System.IO.Directory.DirEntryDetails",
+        handle_dir_entry_details,
+    );
     reg.register("System.IO.Directory.WalkDir", handle_walk_dir);
     reg.register(
         "System.IO.Directory.WalkSymlinkCycle",
@@ -160,7 +161,9 @@ fn handle_read_dir_sorted(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         let mut entries = Directory::read_dir(dir.path())?;
         for e in &entries {
             if e.file_name() == "." || e.file_name() == ".." {
-                return Ok(RpcOutcome::expected_error("read_dir が . または .. を返しました"));
+                return Ok(RpcOutcome::expected_error(
+                    "read_dir が . または .. を返しました",
+                ));
             }
         }
         entries.sort_by(|a, b| a.file_name().cmp(b.file_name()));
@@ -201,7 +204,9 @@ fn handle_dir_entry_details(reader: &mut PayloadReader<'_>) -> RpcOutcome {
             && meta.len() == 7
             && sym_meta.file_type() == FileType::File)
         {
-            return Ok(RpcOutcome::expected_error("DirEntry メソッド検証に失敗しました"));
+            return Ok(RpcOutcome::expected_error(
+                "DirEntry メソッド検証に失敗しました",
+            ));
         }
         Ok(RpcOutcome::ok_with(|w| w.write_bool(true)))
     })
@@ -312,7 +317,9 @@ fn handle_copy_all(reader: &mut PayloadReader<'_>) -> RpcOutcome {
                 || File::read_all_text(dst.join("root.txt"))? != "ROOT_V1"
                 || File::read_all_text(dst.join("sub").join("日本語.txt"))? != "SUB_V1"
             {
-                return Ok(RpcOutcome::expected_error("copy_all の複製結果が一致しません"));
+                return Ok(RpcOutcome::expected_error(
+                    "copy_all の複製結果が一致しません",
+                ));
             }
 
             let no_overwrite_err = Directory::copy_all(&src, &dst, false)
@@ -323,7 +330,9 @@ fn handle_copy_all(reader: &mut PayloadReader<'_>) -> RpcOutcome {
             let updated = File::read_all_text(dst.join("root.txt"))? == "ROOT_V2";
 
             if !(no_overwrite_err && updated) {
-                return Ok(RpcOutcome::expected_error("copy_all の上書き制御に失敗しました"));
+                return Ok(RpcOutcome::expected_error(
+                    "copy_all の上書き制御に失敗しました",
+                ));
             }
             Ok(RpcOutcome::ok_with(|w| w.write_bool(true)))
         }
@@ -338,21 +347,19 @@ fn handle_copy_all(reader: &mut PayloadReader<'_>) -> RpcOutcome {
             let existing_sub_err = Directory::copy_all(&src, src.join("nested"), false)
                 .err()
                 .is_some_and(|e| e.kind() == IoErrorKind::InvalidInput);
-            let uncreated_sub_err = Directory::copy_all(&src, src.join("new_sub").join("deep"), false)
-                .err()
-                .is_some_and(|e| e.kind() == IoErrorKind::InvalidInput);
+            let uncreated_sub_err =
+                Directory::copy_all(&src, src.join("new_sub").join("deep"), false)
+                    .err()
+                    .is_some_and(|e| e.kind() == IoErrorKind::InvalidInput);
             let empty_to_err = Directory::copy_all(&src, "", false)
                 .err()
                 .is_some_and(|e| e.kind() == IoErrorKind::InvalidInput);
-            let file_from_err = Directory::copy_all(src.join("a.txt"), dir.path().join("out"), false)
-                .err()
-                .is_some_and(|e| e.kind() == IoErrorKind::InvalidInput);
+            let file_from_err =
+                Directory::copy_all(src.join("a.txt"), dir.path().join("out"), false)
+                    .err()
+                    .is_some_and(|e| e.kind() == IoErrorKind::InvalidInput);
 
-            if !(same_err
-                && existing_sub_err
-                && uncreated_sub_err
-                && empty_to_err
-                && file_from_err)
+            if !(same_err && existing_sub_err && uncreated_sub_err && empty_to_err && file_from_err)
             {
                 return Ok(RpcOutcome::expected_error(
                     "copy_all の自己配下・不正入力拒否検証に失敗しました",
@@ -414,7 +421,8 @@ fn handle_symlink_and_delete_protection(reader: &mut PayloadReader<'_>) -> RpcOu
         let link_exists_before =
             Directory::exists(&link_dir) && File::exists(link_dir.join("keep_me.txt"));
         Directory::delete_all(&sub_container)?;
-        let target_intact = File::exists(&real_file) && File::read_all_text(&real_file)? == "SAFE_DATA";
+        let target_intact =
+            File::exists(&real_file) && File::read_all_text(&real_file)? == "SAFE_DATA";
 
         Ok(RpcOutcome::ok_with(|w| {
             w.write_str("ok");

@@ -2,9 +2,7 @@ use dotrs::System::Diagnostics::Stopwatch;
 use dotrs::System::IO::{
     Directory, File, FileSystemWatcher, FileSystemWatcherOptions, IoErrorKind, WatchEventKind,
 };
-use dotrs::System::Threading::{
-    CancellationTokenSource, block_on, sleep_ms, spawn_thread,
-};
+use dotrs::System::Threading::{CancellationTokenSource, block_on, sleep_ms, spawn_thread};
 use dotrs::System::TimeSpan;
 
 use super::{rel_unix_path, with_temp_dir};
@@ -203,24 +201,37 @@ fn handle_fsw_dotrs_pull_and_async(reader: &mut PayloadReader<'_>) -> RpcOutcome
     with_temp_dir(|dir| {
         let mut watcher = FileSystemWatcher::create(dir.path(), FileSystemWatcherOptions::new())?;
         if watcher.root() != dir.path() {
-            return Ok(RpcOutcome::expected_error("FileSystemWatcher::root() が不一致です"));
+            return Ok(RpcOutcome::expected_error(
+                "FileSystemWatcher::root() が不一致です",
+            ));
         }
 
         if watcher.try_next_event()?.is_some() {
-            return Ok(RpcOutcome::expected_error("初期状態でイベントが存在しました"));
+            return Ok(RpcOutcome::expected_error(
+                "初期状態でイベントが存在しました",
+            ));
         }
         if watcher.next_event_timeout(TimeSpan::ZERO)?.is_some() {
-            return Ok(RpcOutcome::expected_error("タイムアウト 0 でイベントが存在しました"));
+            return Ok(RpcOutcome::expected_error(
+                "タイムアウト 0 でイベントが存在しました",
+            ));
         }
         let neg_timeout_ok = watcher
             .next_event_timeout(TimeSpan::from_millis(-1))
             .err()
             .is_some_and(|e| e.kind() == IoErrorKind::InvalidInput);
         if !neg_timeout_ok {
-            return Ok(RpcOutcome::expected_error("負のタイムアウトが拒否されませんでした"));
+            return Ok(RpcOutcome::expected_error(
+                "負のタイムアウトが拒否されませんでした",
+            ));
         }
-        if watcher.next_event_timeout(TimeSpan::from_millis(15))?.is_some() {
-            return Ok(RpcOutcome::expected_error("無変更時のタイムアウトが None になりませんでした"));
+        if watcher
+            .next_event_timeout(TimeSpan::from_millis(15))?
+            .is_some()
+        {
+            return Ok(RpcOutcome::expected_error(
+                "無変更時のタイムアウトが None になりませんでした",
+            ));
         }
 
         // next_event_timeout 待機＋別スレッド発火
@@ -242,7 +253,9 @@ fn handle_fsw_dotrs_pull_and_async(reader: &mut PayloadReader<'_>) -> RpcOutcome
             let _ = h.join();
         }
         if !got_sync {
-            return Ok(RpcOutcome::expected_error("next_event_timeout 作成イベントを検知できませんでした"));
+            return Ok(RpcOutcome::expected_error(
+                "next_event_timeout 作成イベントを検知できませんでした",
+            ));
         }
 
         // next_event_async() 待機＋別スレッド発火（安全タイムアウトトークン付き）
@@ -277,7 +290,9 @@ fn handle_fsw_dotrs_pull_and_async(reader: &mut PayloadReader<'_>) -> RpcOutcome
             let _ = h.join();
         }
         if !got_async {
-            return Ok(RpcOutcome::expected_error("next_event_async 検証に失敗しました"));
+            return Ok(RpcOutcome::expected_error(
+                "next_event_async 検証に失敗しました",
+            ));
         }
 
         // next_event() 直接呼び出し検証
@@ -294,7 +309,9 @@ fn handle_fsw_dotrs_pull_and_async(reader: &mut PayloadReader<'_>) -> RpcOutcome
             }
         }
         if !got_direct {
-            return Ok(RpcOutcome::expected_error("next_event() 直接待機検証に失敗しました"));
+            return Ok(RpcOutcome::expected_error(
+                "next_event() 直接待機検証に失敗しました",
+            ));
         }
 
         // キューを空にしてからキャンセルトークン検証

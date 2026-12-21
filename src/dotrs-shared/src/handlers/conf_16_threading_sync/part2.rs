@@ -23,8 +23,14 @@ fn static_lazy_init() -> i32 {
 static STATIC_LAZYLOCK: LazyLock<i32> = LazyLock::new(static_lazy_init as fn() -> i32);
 
 pub(super) fn register(reg: &mut HandlerRegistry) {
-    reg.register("System.Threading.RwLock.ConcurrentReaders", handle_rwlock_concurrent_readers);
-    reg.register("System.Threading.RwLock.ExclusiveWrite", handle_rwlock_exclusive_write);
+    reg.register(
+        "System.Threading.RwLock.ConcurrentReaders",
+        handle_rwlock_concurrent_readers,
+    );
+    reg.register(
+        "System.Threading.RwLock.ExclusiveWrite",
+        handle_rwlock_exclusive_write,
+    );
     reg.register(
         "System.Threading.RwLock.CrossThreadTryLocks",
         handle_rwlock_cross_thread_try_locks,
@@ -33,7 +39,10 @@ pub(super) fn register(reg: &mut HandlerRegistry) {
         "System.Threading.RwLock.SameThreadTryLocks",
         handle_rwlock_same_thread_try_locks,
     );
-    reg.register("System.Threading.RwLock.DotrsExtras", handle_rwlock_dotrs_extras);
+    reg.register(
+        "System.Threading.RwLock.DotrsExtras",
+        handle_rwlock_dotrs_extras,
+    );
 
     reg.register(
         "System.Threading.OnceLock.ConcurrentGetOrInit",
@@ -47,7 +56,10 @@ pub(super) fn register(reg: &mut HandlerRegistry) {
         "System.Threading.OnceLock.ConcurrentGetOrTryInit",
         handle_oncelock_concurrent_get_or_try_init,
     );
-    reg.register("System.Threading.OnceLock.DotrsExtras", handle_oncelock_dotrs_extras);
+    reg.register(
+        "System.Threading.OnceLock.DotrsExtras",
+        handle_oncelock_dotrs_extras,
+    );
 
     reg.register(
         "System.Threading.LazyLock.DeferredAndSingleInit",
@@ -57,7 +69,10 @@ pub(super) fn register(reg: &mut HandlerRegistry) {
         "System.Threading.LazyLock.ConcurrentDerefAndForce",
         handle_lazylock_concurrent_deref_and_force,
     );
-    reg.register("System.Threading.LazyLock.DotrsExtras", handle_lazylock_dotrs_extras);
+    reg.register(
+        "System.Threading.LazyLock.DotrsExtras",
+        handle_lazylock_dotrs_extras,
+    );
 }
 
 fn handle_rwlock_concurrent_readers(reader: &mut PayloadReader<'_>) -> RpcOutcome {
@@ -414,7 +429,10 @@ fn handle_oncelock_get_or_try_init_retry(reader: &mut PayloadReader<'_>) -> RpcO
     let mut failure_count = 0u32;
 
     for _ in 0..fail_attempts {
-        if cell.get_or_try_init(|| Err::<i32, &str>("temporary failure")).is_err() {
+        if cell
+            .get_or_try_init(|| Err::<i32, &str>("temporary failure"))
+            .is_err()
+        {
             failure_count = failure_count.saturating_add(1);
         }
     }

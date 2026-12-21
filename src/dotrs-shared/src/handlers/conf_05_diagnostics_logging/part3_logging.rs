@@ -444,8 +444,7 @@ fn handle_global_logging_read_and_alias_identity(reader: &mut PayloadReader<'_>)
     let c1: Logging::ConsoleLogger = DiagLogging::ConsoleLogger::new(LogLevel::Information);
     let c2: DiagLogging::ConsoleLogger = c1.with_color(DiagLogging::ColorChoice::Never);
     let n1: Logging::NullLogger = DiagLogging::NullLogger;
-    let alias_types_ok =
-        c2.is_enabled(LogLevel::Information) && !n1.is_enabled(LogLevel::Critical);
+    let alias_types_ok = c2.is_enabled(LogLevel::Information) && !n1.is_enabled(LogLevel::Critical);
 
     RpcOutcome::ok_with(|w| {
         w.write_bool(same_level);

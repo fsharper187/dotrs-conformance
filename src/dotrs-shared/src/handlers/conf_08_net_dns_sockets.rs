@@ -1,5 +1,6 @@
 mod part1;
 mod part2;
+mod part2b;
 
 use crate::server::HandlerRegistry;
 
@@ -7,4 +8,5 @@ use crate::server::HandlerRegistry;
 pub fn register(reg: &mut HandlerRegistry) {
     part1::register(reg);
     part2::register(reg);
+    part2b::register(reg);
 }

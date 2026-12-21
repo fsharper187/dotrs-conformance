@@ -2,9 +2,7 @@ use alloc::format;
 use alloc::string::String;
 use dotrs_conformance_shared::PayloadReader;
 
-use super::{
-    NS, ensure_dotrs_three_ok, expect_err_env, expect_ok_env, expect_orig,
-};
+use super::{NS, ensure_dotrs_three_ok, expect_err_env, expect_ok_env, expect_orig};
 use crate::client::FourEnvResponses;
 use crate::engine::{CompareMode, SuiteRegistry};
 
@@ -21,9 +19,15 @@ pub fn register(reg: &mut SuiteRegistry) {
         );
     }
     let dotrs_f64_consts: &[(&str, u8, fn(&FourEnvResponses) -> Result<(), String>)] = &[
-        ("sqrt_2", 3, |r| verify_f64_bits(r, core::f64::consts::SQRT_2.to_bits())),
-        ("ln_2", 4, |r| verify_f64_bits(r, core::f64::consts::LN_2.to_bits())),
-        ("ln_10", 5, |r| verify_f64_bits(r, core::f64::consts::LN_10.to_bits())),
+        ("sqrt_2", 3, |r| {
+            verify_f64_bits(r, core::f64::consts::SQRT_2.to_bits())
+        }),
+        ("ln_2", 4, |r| {
+            verify_f64_bits(r, core::f64::consts::LN_2.to_bits())
+        }),
+        ("ln_10", 5, |r| {
+            verify_f64_bits(r, core::f64::consts::LN_10.to_bits())
+        }),
     ];
     for &(name, kind, verifier) in dotrs_f64_consts {
         reg.add_with_verifier(
@@ -63,7 +67,11 @@ pub fn register(reg: &mut SuiteRegistry) {
         ("round_2_5_even", 4, 2.5),
         ("round_3_5_even", 4, 3.5),
         ("round_below_half_no_double_round", 4, f64_just_below_half),
-        ("round_neg_below_half_no_double_round", 4, f64_neg_just_below_half),
+        (
+            "round_neg_below_half_no_double_round",
+            4,
+            f64_neg_just_below_half,
+        ),
         ("round_inf", 4, f64::INFINITY),
         ("round_away_0_5", 5, 0.5),
         ("round_away_neg_0_5", 5, -0.5),
@@ -149,7 +157,11 @@ pub fn register(reg: &mut SuiteRegistry) {
         (3, "to_neg_inf"),
         (4, "to_pos_inf"),
     ] {
-        for (val_name, x) in [("2_5", 2.5_f64), ("neg_2_5", -2.5_f64), ("neg_0_5", -0.5_f64)] {
+        for (val_name, x) in [
+            ("2_5", 2.5_f64),
+            ("neg_2_5", -2.5_f64),
+            ("neg_0_5", -0.5_f64),
+        ] {
             reg.add(
                 NS,
                 "System.Math.RoundWithMode",
@@ -166,12 +178,24 @@ pub fn register(reg: &mut SuiteRegistry) {
 
     // Math::signum (Changed)
     let f64_signum_cases: &[(&str, f64, fn(&FourEnvResponses) -> Result<(), String>)] = &[
-        ("pos_42", 42.0, |r| verify_f64_signum(r, 1, 1.0_f64.to_bits())),
-        ("neg_42", -42.0, |r| verify_f64_signum(r, -1, (-1.0_f64).to_bits())),
-        ("pos_zero", 0.0, |r| verify_f64_signum(r, 0, 1.0_f64.to_bits())),
-        ("neg_zero", -0.0, |r| verify_f64_signum(r, 0, (-1.0_f64).to_bits())),
-        ("pos_inf", f64::INFINITY, |r| verify_f64_signum(r, 1, 1.0_f64.to_bits())),
-        ("neg_inf", f64::NEG_INFINITY, |r| verify_f64_signum(r, -1, (-1.0_f64).to_bits())),
+        ("pos_42", 42.0, |r| {
+            verify_f64_signum(r, 1, 1.0_f64.to_bits())
+        }),
+        ("neg_42", -42.0, |r| {
+            verify_f64_signum(r, -1, (-1.0_f64).to_bits())
+        }),
+        ("pos_zero", 0.0, |r| {
+            verify_f64_signum(r, 0, 1.0_f64.to_bits())
+        }),
+        ("neg_zero", -0.0, |r| {
+            verify_f64_signum(r, 0, (-1.0_f64).to_bits())
+        }),
+        ("pos_inf", f64::INFINITY, |r| {
+            verify_f64_signum(r, 1, 1.0_f64.to_bits())
+        }),
+        ("neg_inf", f64::NEG_INFINITY, |r| {
+            verify_f64_signum(r, -1, (-1.0_f64).to_bits())
+        }),
         ("nan", f64::NAN, verify_f64_signum_nan),
     ];
     for &(name, x, verifier) in f64_signum_cases {
@@ -189,7 +213,9 @@ pub fn register(reg: &mut SuiteRegistry) {
     // Math::fract (DotrsOnly)
     let f64_fract_cases: &[(&str, f64, fn(&FourEnvResponses) -> Result<(), String>)] = &[
         ("pos_3_25", 3.25, |r| verify_f64_bits(r, 0.25_f64.to_bits())),
-        ("neg_3_25", -3.25, |r| verify_f64_bits(r, (-0.25_f64).to_bits())),
+        ("neg_3_25", -3.25, |r| {
+            verify_f64_bits(r, (-0.25_f64).to_bits())
+        }),
         ("pos_inf_nan", f64::INFINITY, verify_f64_dotrs_nan),
         ("nan", f64::NAN, verify_f64_dotrs_nan),
     ];
@@ -217,9 +243,15 @@ pub fn register(reg: &mut SuiteRegistry) {
         );
     }
     let dotrs_f32_consts: &[(&str, u8, fn(&FourEnvResponses) -> Result<(), String>)] = &[
-        ("sqrt_2", 3, |r| verify_f32_bits(r, core::f32::consts::SQRT_2.to_bits())),
-        ("ln_2", 4, |r| verify_f32_bits(r, core::f32::consts::LN_2.to_bits())),
-        ("ln_10", 5, |r| verify_f32_bits(r, core::f32::consts::LN_10.to_bits())),
+        ("sqrt_2", 3, |r| {
+            verify_f32_bits(r, core::f32::consts::SQRT_2.to_bits())
+        }),
+        ("ln_2", 4, |r| {
+            verify_f32_bits(r, core::f32::consts::LN_2.to_bits())
+        }),
+        ("ln_10", 5, |r| {
+            verify_f32_bits(r, core::f32::consts::LN_10.to_bits())
+        }),
     ];
     for &(name, kind, verifier) in dotrs_f32_consts {
         reg.add_with_verifier(
@@ -373,7 +405,9 @@ fn verify_f64_all_nan(resp: &FourEnvResponses) -> Result<(), String> {
     let o_bits = ro.read_u64()?;
     ro.ensure_exhausted()?;
     if !f64::from_bits(o_bits).is_nan() {
-        return Err(format!("[csharp] NaN を期待しましたが 0x{o_bits:016X} でした"));
+        return Err(format!(
+            "[csharp] NaN を期待しましたが 0x{o_bits:016X} でした"
+        ));
     }
 
     let payload = ensure_dotrs_three_ok(resp)?;
@@ -381,7 +415,9 @@ fn verify_f64_all_nan(resp: &FourEnvResponses) -> Result<(), String> {
     let d_bits = r.read_u64()?;
     r.ensure_exhausted()?;
     if !f64::from_bits(d_bits).is_nan() {
-        return Err(format!("[dotrs] NaN を期待しましたが 0x{d_bits:016X} でした"));
+        return Err(format!(
+            "[dotrs] NaN を期待しましたが 0x{d_bits:016X} でした"
+        ));
     }
     Ok(())
 }
@@ -393,7 +429,9 @@ fn verify_f32_all_nan(resp: &FourEnvResponses) -> Result<(), String> {
     let o_bits = ro.read_u32()?;
     ro.ensure_exhausted()?;
     if !f32::from_bits(o_bits).is_nan() {
-        return Err(format!("[csharp] NaN を期待しましたが 0x{o_bits:08X} でした"));
+        return Err(format!(
+            "[csharp] NaN を期待しましたが 0x{o_bits:08X} でした"
+        ));
     }
 
     let payload = ensure_dotrs_three_ok(resp)?;
@@ -401,7 +439,9 @@ fn verify_f32_all_nan(resp: &FourEnvResponses) -> Result<(), String> {
     let d_bits = r.read_u32()?;
     r.ensure_exhausted()?;
     if !f32::from_bits(d_bits).is_nan() {
-        return Err(format!("[dotrs] NaN を期待しましたが 0x{d_bits:08X} でした"));
+        return Err(format!(
+            "[dotrs] NaN を期待しましたが 0x{d_bits:08X} でした"
+        ));
     }
     Ok(())
 }
@@ -417,14 +457,20 @@ fn verify_f64_dotrs_nan(resp: &FourEnvResponses) -> Result<(), String> {
     Ok(())
 }
 
-fn verify_f64_signum(resp: &FourEnvResponses, expected_orig: i32, expected_dotrs_bits: u64) -> Result<(), String> {
+fn verify_f64_signum(
+    resp: &FourEnvResponses,
+    expected_orig: i32,
+    expected_dotrs_bits: u64,
+) -> Result<(), String> {
     let orig = expect_orig(resp)?;
     let orig_out = expect_ok_env("csharp", orig)?;
     let mut ro = PayloadReader::new(&orig_out.payload);
     let o_sign = ro.read_i32()?;
     ro.ensure_exhausted()?;
     if o_sign != expected_orig {
-        return Err(format!("[csharp] Math.Sign 不一致: actual={o_sign}, expected={expected_orig}"));
+        return Err(format!(
+            "[csharp] Math.Sign 不一致: actual={o_sign}, expected={expected_orig}"
+        ));
     }
     verify_f64_bits(resp, expected_dotrs_bits)
 }
@@ -435,14 +481,20 @@ fn verify_f64_signum_nan(resp: &FourEnvResponses) -> Result<(), String> {
     verify_f64_dotrs_nan(resp)
 }
 
-fn verify_f32_signum(resp: &FourEnvResponses, expected_orig: i32, expected_dotrs_bits: u32) -> Result<(), String> {
+fn verify_f32_signum(
+    resp: &FourEnvResponses,
+    expected_orig: i32,
+    expected_dotrs_bits: u32,
+) -> Result<(), String> {
     let orig = expect_orig(resp)?;
     let orig_out = expect_ok_env("csharp", orig)?;
     let mut ro = PayloadReader::new(&orig_out.payload);
     let o_sign = ro.read_i32()?;
     ro.ensure_exhausted()?;
     if o_sign != expected_orig {
-        return Err(format!("[csharp] MathF.Sign 不一致: actual={o_sign}, expected={expected_orig}"));
+        return Err(format!(
+            "[csharp] MathF.Sign 不一致: actual={o_sign}, expected={expected_orig}"
+        ));
     }
     verify_f32_bits(resp, expected_dotrs_bits)
 }

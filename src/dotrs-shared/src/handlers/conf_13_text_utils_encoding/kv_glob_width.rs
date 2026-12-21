@@ -15,20 +15,41 @@ use crate::protocol::{PayloadReader, PayloadWriter, RpcOutcome};
 use crate::server::HandlerRegistry;
 
 pub(crate) fn register(reg: &mut HandlerRegistry) {
-    reg.register("System.Text.KeyValueDocument.ParseAndInspect", handle_kv_parse_and_inspect);
-    reg.register("System.Text.KeyValueDocument.ParseErrorDetail", handle_kv_parse_error_detail);
-    reg.register("System.Text.KeyValueDocument.EditRoundTrip", handle_kv_edit_roundtrip);
+    reg.register(
+        "System.Text.KeyValueDocument.ParseAndInspect",
+        handle_kv_parse_and_inspect,
+    );
+    reg.register(
+        "System.Text.KeyValueDocument.ParseErrorDetail",
+        handle_kv_parse_error_detail,
+    );
+    reg.register(
+        "System.Text.KeyValueDocument.EditRoundTrip",
+        handle_kv_edit_roundtrip,
+    );
     reg.register("System.Text.KeyValueText.Helpers", handle_kv_text_helpers);
 
     reg.register("System.Text.GlobMatch.GlobMatch", handle_glob_match);
-    reg.register("System.Text.GlobMatch.PathGlobMatch", handle_path_glob_match);
+    reg.register(
+        "System.Text.GlobMatch.PathGlobMatch",
+        handle_path_glob_match,
+    );
 
     reg.register("System.Text.DisplayWidth.CharWidth", handle_char_width);
     reg.register("System.Text.DisplayWidth.StringWidth", handle_string_width);
-    reg.register("System.Text.DisplayWidth.TruncateByWidth", handle_truncate_by_width);
+    reg.register(
+        "System.Text.DisplayWidth.TruncateByWidth",
+        handle_truncate_by_width,
+    );
 
-    reg.register("System.Text.WidthAndKanaConvert.Convert", handle_width_kana_convert);
-    reg.register("System.Text.WidthAndKanaConvert.WidthTargetsOps", handle_width_targets_ops);
+    reg.register(
+        "System.Text.WidthAndKanaConvert.Convert",
+        handle_width_kana_convert,
+    );
+    reg.register(
+        "System.Text.WidthAndKanaConvert.WidthTargetsOps",
+        handle_width_targets_ops,
+    );
 }
 
 fn id_to_kv_format(id: u8) -> Result<KeyValueFormat, String> {
@@ -126,10 +147,8 @@ fn handle_kv_parse_and_inspect(reader: &mut PayloadReader<'_>) -> RpcOutcome {
     };
 
     let dict = doc.to_dictionary(sec_ref);
-    let mut dict_pairs: Vec<(String, String)> = dict
-        .iter()
-        .map(|(k, v)| (k.clone(), v.clone()))
-        .collect();
+    let mut dict_pairs: Vec<(String, String)> =
+        dict.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
     dict_pairs.sort_by(|a, b| a.0.cmp(&b.0));
 
     let ordered_dict = doc.to_ordered_dictionary(sec_ref);
@@ -322,10 +341,8 @@ fn handle_kv_text_helpers(reader: &mut PayloadReader<'_>) -> RpcOutcome {
                 Ok(d) => d,
                 Err(err) => return RpcOutcome::expected_error(&format!("{err}")),
             };
-            let mut pairs: Vec<(String, String)> = dict
-                .iter()
-                .map(|(k, v)| (k.clone(), v.clone()))
-                .collect();
+            let mut pairs: Vec<(String, String)> =
+                dict.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
             pairs.sort_by(|a, b| a.0.cmp(&b.0));
             RpcOutcome::ok_with(|w| write_kv_pairs(w, &pairs))
         }
@@ -534,7 +551,8 @@ fn handle_width_targets_ops(reader: &mut PayloadReader<'_>) -> RpcOutcome {
     let is_empty_after_sub = mut_t.is_empty();
 
     let ascii_no_space = WidthTargets::ASCII.without(WidthTargets::SPACE);
-    let inter = WidthTargets::ASCII.intersection(WidthTargets::ALPHANUMERIC | WidthTargets::KATAKANA);
+    let inter =
+        WidthTargets::ASCII.intersection(WidthTargets::ALPHANUMERIC | WidthTargets::KATAKANA);
     let contains_alpha = WidthTargets::ALL.contains(WidthTargets::ALPHA);
     let not_contains_kana = !WidthTargets::ASCII.contains(WidthTargets::KATAKANA);
     let sym_bits = WidthTargets::SYMBOLS.bits();

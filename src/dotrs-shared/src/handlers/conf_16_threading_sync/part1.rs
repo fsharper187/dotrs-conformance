@@ -16,7 +16,10 @@ static STATIC_MUTEX: Mutex<i32> = Mutex::new(777);
 static STATIC_CONDVAR: Condvar = Condvar::new();
 
 pub(super) fn register(reg: &mut HandlerRegistry) {
-    reg.register("System.Threading.Thread.SpawnAndJoin", handle_thread_spawn_and_join);
+    reg.register(
+        "System.Threading.Thread.SpawnAndJoin",
+        handle_thread_spawn_and_join,
+    );
     reg.register(
         "System.Threading.Thread.HandleDropDetaches",
         handle_thread_handle_drop_detaches,
@@ -32,7 +35,10 @@ pub(super) fn register(reg: &mut HandlerRegistry) {
     );
     reg.register("System.Threading.Thread.SleepMs", handle_thread_sleep_ms);
 
-    reg.register("System.Threading.Mutex.StaticAndBasic", handle_mutex_static_and_basic);
+    reg.register(
+        "System.Threading.Mutex.StaticAndBasic",
+        handle_mutex_static_and_basic,
+    );
     reg.register(
         "System.Threading.Mutex.ConcurrentIncrement",
         handle_mutex_concurrent_increment,
@@ -46,14 +52,26 @@ pub(super) fn register(reg: &mut HandlerRegistry) {
         handle_mutex_same_thread_try_lock,
     );
 
-    reg.register("System.Threading.Condvar.WaitNotifyOne", handle_condvar_wait_notify_one);
-    reg.register("System.Threading.Condvar.NotifyAll", handle_condvar_notify_all);
-    reg.register("System.Threading.Condvar.WaitTimeout", handle_condvar_wait_timeout);
+    reg.register(
+        "System.Threading.Condvar.WaitNotifyOne",
+        handle_condvar_wait_notify_one,
+    );
+    reg.register(
+        "System.Threading.Condvar.NotifyAll",
+        handle_condvar_notify_all,
+    );
+    reg.register(
+        "System.Threading.Condvar.WaitTimeout",
+        handle_condvar_wait_timeout,
+    );
     reg.register(
         "System.Threading.Condvar.WaitTimeoutRawSemantics",
         handle_condvar_wait_timeout_raw_semantics,
     );
-    reg.register("System.Threading.Condvar.DotrsExtras", handle_condvar_dotrs_extras);
+    reg.register(
+        "System.Threading.Condvar.DotrsExtras",
+        handle_condvar_dotrs_extras,
+    );
 }
 
 fn handle_thread_spawn_and_join(reader: &mut PayloadReader<'_>) -> RpcOutcome {
@@ -152,7 +170,10 @@ fn handle_current_thread_id_unique(reader: &mut PayloadReader<'_>) -> RpcOutcome
     }
 
     let main_tid = current_thread_id();
-    let shared = Arc::new((Mutex::new(Vec::<u64>::with_capacity(worker_count as usize)), Condvar::new()));
+    let shared = Arc::new((
+        Mutex::new(Vec::<u64>::with_capacity(worker_count as usize)),
+        Condvar::new(),
+    ));
     let mut handles: Vec<ThreadHandle> = Vec::with_capacity(worker_count as usize);
 
     for _ in 0..worker_count {
@@ -289,7 +310,10 @@ fn handle_mutex_concurrent_increment(reader: &mut PayloadReader<'_>) -> RpcOutco
     }
 
     let total_expected = (thread_count as usize).saturating_mul(iters_per_thread as usize);
-    let shared = Arc::new(Mutex::new((0i64, Vec::<i32>::with_capacity(total_expected))));
+    let shared = Arc::new(Mutex::new((
+        0i64,
+        Vec::<i32>::with_capacity(total_expected),
+    )));
     let mut handles: Vec<ThreadHandle> = Vec::with_capacity(thread_count as usize);
 
     for _ in 0..thread_count {
@@ -313,8 +337,8 @@ fn handle_mutex_concurrent_increment(reader: &mut PayloadReader<'_>) -> RpcOutco
     let guard = shared.lock();
     let final_sum = guard.0;
     let list_len = u32::try_from(guard.1.len()).unwrap_or(u32::MAX);
-    let invariant_ok =
-        final_sum == (thread_count as i64) * (iters_per_thread as i64) && guard.1.len() as i64 == final_sum;
+    let invariant_ok = final_sum == (thread_count as i64) * (iters_per_thread as i64)
+        && guard.1.len() as i64 == final_sum;
 
     RpcOutcome::ok_with(|w| {
         w.write_i64(final_sum);

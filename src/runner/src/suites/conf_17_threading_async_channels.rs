@@ -29,7 +29,9 @@ pub(super) fn verify_dotrs_only_true(resp: &FourEnvResponses) -> Result<(), Stri
         .ensure_exhausted()
         .map_err(|e| format!("dotrs 応答末尾に余剰バイトがあります: {e}"))?;
     if !ok {
-        return Err(String::from("dotrs 期待値 true に対して false が返却されました"));
+        return Err(String::from(
+            "dotrs 期待値 true に対して false が返却されました",
+        ));
     }
     Ok(())
 }

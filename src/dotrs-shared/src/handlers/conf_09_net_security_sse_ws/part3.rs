@@ -3,9 +3,9 @@ use alloc::vec::Vec;
 use dotrs::System::Convert;
 use dotrs::System::IO::{IoError, IoErrorKind};
 use dotrs::System::Net::WebSockets::{
-    WebSocketCloseStatus, WebSocketCodec, WebSocketFrameOptions, WebSocketMessage,
-    WebSocketOpcode, WebSocketRole, WebSocketState, apply_mask, compute_websocket_accept,
-    generate_websocket_key, verify_websocket_accept,
+    WebSocketCloseStatus, WebSocketCodec, WebSocketFrameOptions, WebSocketMessage, WebSocketOpcode,
+    WebSocketRole, WebSocketState, apply_mask, compute_websocket_accept, generate_websocket_key,
+    verify_websocket_accept,
 };
 
 use crate::protocol::{PayloadReader, RpcOutcome};
@@ -70,7 +70,12 @@ fn handle_ws_apply_mask(reader: &mut PayloadReader<'_>) -> RpcOutcome {
     })
 }
 
-fn decode_expect_err(role: WebSocketRole, opts: WebSocketFrameOptions, raw: &[u8], expected_kind: IoErrorKind) -> bool {
+fn decode_expect_err(
+    role: WebSocketRole,
+    opts: WebSocketFrameOptions,
+    raw: &[u8],
+    expected_kind: IoErrorKind,
+) -> bool {
     let mut codec = WebSocketCodec::with_options(role, opts);
     if codec.push_bytes(raw).is_err() {
         return false;
@@ -125,12 +130,16 @@ fn handle_ws_dotrs_codec_suite(reader: &mut PayloadReader<'_>) -> RpcOutcome {
             if let Err(e) = client.encode_close(None, &mut wire) {
                 return expected_io(&e);
             }
-            if let Err(e) = client.encode_close(Some((WebSocketCloseStatus::NormalClosure, "bye")), &mut wire) {
+            if let Err(e) = client.encode_close(
+                Some((WebSocketCloseStatus::NormalClosure, "bye")),
+                &mut wire,
+            ) {
                 return expected_io(&e);
             }
 
             let mut server = WebSocketCodec::new(WebSocketRole::Server);
-            let role_ok = client.role() == WebSocketRole::Client && server.role() == WebSocketRole::Server;
+            let role_ok =
+                client.role() == WebSocketRole::Client && server.role() == WebSocketRole::Server;
             let mut msgs = Vec::new();
             for b in &wire {
                 if let Err(e) = server.push_bytes(core::slice::from_ref(b)) {
@@ -169,7 +178,9 @@ fn handle_ws_dotrs_codec_suite(reader: &mut PayloadReader<'_>) -> RpcOutcome {
             if let Err(e) = server.encode_ping(b"mid", &mut wire) {
                 return expected_io(&e);
             }
-            if let Err(e) = server.encode_frame(true, WebSocketOpcode::Continuation, second, &mut wire) {
+            if let Err(e) =
+                server.encode_frame(true, WebSocketOpcode::Continuation, second, &mut wire)
+            {
                 return expected_io(&e);
             }
 
@@ -200,7 +211,12 @@ fn handle_ws_dotrs_codec_suite(reader: &mut PayloadReader<'_>) -> RpcOutcome {
 
             let mut wire_msg = Vec::new();
             let _ = srv.encode_frame(false, WebSocketOpcode::Binary, &[1u8; 6], &mut wire_msg);
-            let _ = srv.encode_frame(true, WebSocketOpcode::Continuation, &[2u8; 5], &mut wire_msg);
+            let _ = srv.encode_frame(
+                true,
+                WebSocketOpcode::Continuation,
+                &[2u8; 5],
+                &mut wire_msg,
+            );
             let msg_limit_err = decode_expect_err(
                 WebSocketRole::Client,
                 opts,
@@ -216,9 +232,19 @@ fn handle_ws_dotrs_codec_suite(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         4 => {
             let opts = WebSocketFrameOptions::new();
             // 1. RSV1=1 (0xC1)
-            let rsv_err = decode_expect_err(WebSocketRole::Client, opts, &[0xC1, 0x00], IoErrorKind::InvalidData);
+            let rsv_err = decode_expect_err(
+                WebSocketRole::Client,
+                opts,
+                &[0xC1, 0x00],
+                IoErrorKind::InvalidData,
+            );
             // 2. 未定義 opcode 0x3 (0x83)
-            let op_err = decode_expect_err(WebSocketRole::Client, opts, &[0x83, 0x00], IoErrorKind::InvalidData);
+            let op_err = decode_expect_err(
+                WebSocketRole::Client,
+                opts,
+                &[0x83, 0x00],
+                IoErrorKind::InvalidData,
+            );
             // 3. Client ロールでマスク付き受信
             let cli_mask_err = decode_expect_err(
                 WebSocketRole::Client,
@@ -333,7 +359,10 @@ fn handle_ws_dotrs_codec_suite(reader: &mut PayloadReader<'_>) -> RpcOutcome {
                 == Err(IoErrorKind::InvalidInput);
             let long_reason = "x".repeat(124);
             let e3 = codec
-                .encode_close(Some((WebSocketCloseStatus::NormalClosure, &long_reason)), &mut out)
+                .encode_close(
+                    Some((WebSocketCloseStatus::NormalClosure, &long_reason)),
+                    &mut out,
+                )
                 .map_err(|e| e.kind())
                 == Err(IoErrorKind::InvalidInput);
             let big_ping = [0u8; 126];
@@ -346,7 +375,8 @@ fn handle_ws_dotrs_codec_suite(reader: &mut PayloadReader<'_>) -> RpcOutcome {
             RpcOutcome::ok_with(|w| w.write_bool(e1 && e2 && e3 && e4 && e5))
         }
         6 => {
-            let status_ok = WebSocketCloseStatus::from_u16(1000) == WebSocketCloseStatus::NormalClosure
+            let status_ok = WebSocketCloseStatus::from_u16(1000)
+                == WebSocketCloseStatus::NormalClosure
                 && WebSocketCloseStatus::from_u16(1001) == WebSocketCloseStatus::GoingAway
                 && WebSocketCloseStatus::from_u16(1005) == WebSocketCloseStatus::Empty
                 && WebSocketCloseStatus::from_u16(4001) == WebSocketCloseStatus::Custom(4001)

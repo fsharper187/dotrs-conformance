@@ -55,10 +55,14 @@ fn ensure_dotrs_3env_ok_same(resp: &FourEnvResponses) -> Result<&RpcOutcome, Str
     let g = expect_ok("dotrs-glibc", &resp.glibc)?;
     let m = expect_ok("dotrs-musl", &resp.musl)?;
     if w.payload != g.payload {
-        return Err(String::from("[dotrs-glibc] dotrs-win とペイロードが不一致です"));
+        return Err(String::from(
+            "[dotrs-glibc] dotrs-win とペイロードが不一致です",
+        ));
     }
     if w.payload != m.payload {
-        return Err(String::from("[dotrs-musl] dotrs-win とペイロードが不一致です"));
+        return Err(String::from(
+            "[dotrs-musl] dotrs-win とペイロードが不一致です",
+        ));
     }
     Ok(w)
 }
@@ -168,15 +172,11 @@ pub(super) fn verify_dotrs_dns_lookup_localhost_9090(
     Ok(())
 }
 
-pub(super) fn verify_dotrs_dns_lookup_invalid_input(
-    resp: &FourEnvResponses,
-) -> Result<(), String> {
+pub(super) fn verify_dotrs_dns_lookup_invalid_input(resp: &FourEnvResponses) -> Result<(), String> {
     ensure_dotrs_3env_err_contains(resp, "InvalidInput")
 }
 
-pub(super) fn verify_ipnet_contains_v4_mapped_false(
-    resp: &FourEnvResponses,
-) -> Result<(), String> {
+pub(super) fn verify_ipnet_contains_v4_mapped_false(resp: &FourEnvResponses) -> Result<(), String> {
     let orig = get_orig(resp)?;
     let o = expect_ok("csharp", orig)?;
     let mut r_orig = PayloadReader::new(&o.payload);
@@ -215,7 +215,9 @@ pub(super) fn verify_ipnet_extended(resp: &FourEnvResponses) -> Result<(), Strin
         ));
     }
     if errs.iter().any(|m| m.is_empty()) {
-        return Err(format!("[dotrs] IpNetworkError Display 文字列が空です: {errs:?}"));
+        return Err(format!(
+            "[dotrs] IpNetworkError Display 文字列が空です: {errs:?}"
+        ));
     }
     Ok(())
 }
@@ -292,7 +294,9 @@ pub(super) fn verify_dotrs_bool_true(resp: &FourEnvResponses) -> Result<(), Stri
     let ok = r.read_bool()?;
     r.ensure_exhausted()?;
     if !ok {
-        return Err(String::from("[dotrs] 期待値 true に対し false が返されました"));
+        return Err(String::from(
+            "[dotrs] 期待値 true に対し false が返されました",
+        ));
     }
     Ok(())
 }
@@ -338,7 +342,9 @@ pub(super) fn verify_timeout_zero_rejected(resp: &FourEnvResponses) -> Result<()
     let orig_ok = r_orig.read_bool()?;
     r_orig.ensure_exhausted()?;
     if !orig_ok {
-        return Err(String::from("[csharp] ReceiveTimeout=0 が期待通り成功しませんでした"));
+        return Err(String::from(
+            "[csharp] ReceiveTimeout=0 が期待通り成功しませんでした",
+        ));
     }
     ensure_dotrs_3env_err_contains(resp, "InvalidInput")
 }

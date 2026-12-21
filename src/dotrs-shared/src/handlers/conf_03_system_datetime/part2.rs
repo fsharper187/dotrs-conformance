@@ -5,19 +5,34 @@ use dotrs::System::{
     JstDateTime, OffsetDateTime, TimeSpan, UtcDateTime, local_utc_offset, local_utc_offset_minutes,
 };
 
-use super::helpers::{finish, read_i128, read_i32, read_i64, read_string, read_u32, read_u8};
+use super::helpers::{finish, read_i32, read_i64, read_i128, read_string, read_u8, read_u32};
 use crate::protocol::{PayloadReader, RpcOutcome};
 use crate::server::HandlerRegistry;
 
 pub fn register(reg: &mut HandlerRegistry) {
-    reg.register("System.JstDateTime.BasicAndConvert", handle_jst_basic_and_convert);
-    reg.register("System.JstDateTime.FromYmdHmsNano", handle_jst_from_ymd_hms_nano);
+    reg.register(
+        "System.JstDateTime.BasicAndConvert",
+        handle_jst_basic_and_convert,
+    );
+    reg.register(
+        "System.JstDateTime.FromYmdHmsNano",
+        handle_jst_from_ymd_hms_nano,
+    );
     reg.register("System.JstDateTime.Arithmetic", handle_jst_arithmetic);
     reg.register("System.JstDateTime.Parse", handle_jst_parse);
 
-    reg.register("System.OffsetDateTime.FromUtcAndComponents", handle_odt_from_utc);
-    reg.register("System.OffsetDateTime.FromYmdHmsOffset", handle_odt_from_ymd_hms);
-    reg.register("System.OffsetDateTime.CompareAndWithOffset", handle_odt_compare_and_with_offset);
+    reg.register(
+        "System.OffsetDateTime.FromUtcAndComponents",
+        handle_odt_from_utc,
+    );
+    reg.register(
+        "System.OffsetDateTime.FromYmdHmsOffset",
+        handle_odt_from_ymd_hms,
+    );
+    reg.register(
+        "System.OffsetDateTime.CompareAndWithOffset",
+        handle_odt_compare_and_with_offset,
+    );
     reg.register("System.OffsetDateTime.Iso8601", handle_odt_iso8601);
     reg.register("System.OffsetDateTime.Arithmetic", handle_odt_arithmetic);
     reg.register("System.OffsetDateTime.LocalOffset", handle_local_offset);
@@ -77,7 +92,13 @@ fn handle_jst_basic_and_convert(reader: &mut PayloadReader<'_>) -> RpcOutcome {
     let odt = jst.to_offset_date_time();
     let def = JstDateTime::default();
     let (y, m, d, h, min, s) = jst.to_ymd_hms();
-    if y != jst.year() || m != jst.month() || d != jst.day() || h != jst.hour() || min != jst.minute() || s != jst.second() {
+    if y != jst.year()
+        || m != jst.month()
+        || d != jst.day()
+        || h != jst.hour()
+        || min != jst.minute()
+        || s != jst.second()
+    {
         return RpcOutcome::fatal("JstDateTime 要素アクセサが to_ymd_hms と一致しません");
     }
 
@@ -184,7 +205,11 @@ fn handle_jst_arithmetic(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         let min_jst = JstDateTime::from_utc(UtcDateTime::from_unix_nanos(i128::MIN)).add_days(-1);
         return RpcOutcome::ok_with(|w| {
             w.write_i128(max_jst.unix_nanos());
-            w.write_str(if min_jst.unix_nanos() == i128::MIN { "sat-ok" } else { "sat-ng" });
+            w.write_str(if min_jst.unix_nanos() == i128::MIN {
+                "sat-ok"
+            } else {
+                "sat-ng"
+            });
         });
     }
 
@@ -262,7 +287,13 @@ fn handle_odt_from_utc(reader: &mut PayloadReader<'_>) -> RpcOutcome {
     };
 
     let (y, m, d, h, min, s) = odt.to_ymd_hms();
-    if y != odt.year() || m != odt.month() || d != odt.day() || h != odt.hour() || min != odt.minute() || s != odt.second() {
+    if y != odt.year()
+        || m != odt.month()
+        || d != odt.day()
+        || h != odt.hour()
+        || min != odt.minute()
+        || s != odt.second()
+    {
         return RpcOutcome::fatal("OffsetDateTime 要素アクセサが to_ymd_hms と一致しません");
     }
     if odt.to_utc() != utc {
@@ -330,7 +361,9 @@ fn handle_odt_from_ymd_hms(reader: &mut PayloadReader<'_>) -> RpcOutcome {
     let odt = if nano == 0 {
         OffsetDateTime::from_ymd_hms_offset(year, month, day, hour, minute, second, offset_min)
     } else {
-        OffsetDateTime::from_ymd_hms_nano_offset(year, month, day, hour, minute, second, nano, offset_min)
+        OffsetDateTime::from_ymd_hms_nano_offset(
+            year, month, day, hour, minute, second, nano, offset_min,
+        )
     };
     let Some(odt) = odt else {
         return RpcOutcome::expected_error("無効な OffsetDateTime です");
@@ -469,7 +502,9 @@ fn handle_odt_arithmetic(reader: &mut PayloadReader<'_>) -> RpcOutcome {
     let Ok(offset_min) = i16::try_from(offset_i32) else {
         return RpcOutcome::expected_error("オフセットが i16 範囲外です");
     };
-    let Some(odt) = OffsetDateTime::from_utc(UtcDateTime::from_unix_millis(base_millis), offset_min) else {
+    let Some(odt) =
+        OffsetDateTime::from_utc(UtcDateTime::from_unix_millis(base_millis), offset_min)
+    else {
         return RpcOutcome::expected_error("OffsetDateTime オフセット範囲外です");
     };
 

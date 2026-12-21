@@ -1,9 +1,7 @@
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
-use dotrs::System::Text::RegularExpressions::{
-    Regex, RegexError, RegexErrorKind, RegexOptions,
-};
+use dotrs::System::Text::RegularExpressions::{Regex, RegexError, RegexErrorKind, RegexOptions};
 
 use crate::protocol::{PayloadReader, RpcOutcome};
 use crate::server::HandlerRegistry;
@@ -97,7 +95,9 @@ fn format_regex_error(err: &RegexError) -> String {
 
 fn map_options(bits: u32) -> Result<RegexOptions, String> {
     if (bits & !0x1Fu32) != 0 {
-        return Err(format!("未知の RegexOptions ビットが含まれています: 0x{bits:X}"));
+        return Err(format!(
+            "未知の RegexOptions ビットが含まれています: 0x{bits:X}"
+        ));
     }
     let mut opts = RegexOptions::NONE;
     if (bits & 1) != 0 {
@@ -624,8 +624,9 @@ fn handle_regex_dotrs_extras(reader: &mut PayloadReader<'_>) -> RpcOutcome {
                     && m.end() == 6
                     && !m.is_empty()
                     && m.group(0).is_some_and(|g| !g.is_empty() && g.end() == 6)
-                    && m.named_group("tag")
-                        .is_some_and(|g| g.success() && g.index() == 1 && g.end() == 4 && g.name() == "tag")
+                    && m.named_group("tag").is_some_and(|g| {
+                        g.success() && g.index() == 1 && g.end() == 4 && g.name() == "tag"
+                    })
             }) && rm_done_1
                 && rm_done_2;
 

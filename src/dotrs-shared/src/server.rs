@@ -79,7 +79,9 @@ pub fn run_server(server_id: &'static str) -> i32 {
         stdout: Mutex::new(Stdout::new()),
     });
 
-    let worker_count = Environment::processor_count().saturating_mul(2).clamp(16, 32);
+    let worker_count = Environment::processor_count()
+        .saturating_mul(2)
+        .clamp(16, 32);
     let mut handles: Vec<ThreadHandle> = Vec::with_capacity(worker_count);
     for _ in 0..worker_count {
         let worker_state = Arc::clone(&state);

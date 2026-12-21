@@ -16,8 +16,14 @@ use crate::server::HandlerRegistry;
 
 /// `conf-10` 後半1（Http1WireIo と Http1Framing: DotrsOnly）を登録します。
 pub fn register(reg: &mut HandlerRegistry) {
-    reg.register("System.Net.Http.Http1WireIo.RequestRoundTrip", handle_wire_request_round_trip);
-    reg.register("System.Net.Http.Http1WireIo.ResponseAndFraming", handle_wire_response_and_framing);
+    reg.register(
+        "System.Net.Http.Http1WireIo.RequestRoundTrip",
+        handle_wire_request_round_trip,
+    );
+    reg.register(
+        "System.Net.Http.Http1WireIo.ResponseAndFraming",
+        handle_wire_response_and_framing,
+    );
     reg.register("System.Net.Http.Http1WireIo.Errors", handle_wire_errors);
 }
 
@@ -112,7 +118,8 @@ fn handle_wire_request_round_trip(reader: &mut PayloadReader<'_>) -> RpcOutcome 
         }
         2 => {
             let sc = StreamContent::from_reader(Cursor::new(b"chunked-stream".to_vec()));
-            let req = match HttpRequestMessage::post("http://example.com/up", HttpContent::empty()) {
+            let req = match HttpRequestMessage::post("http://example.com/up", HttpContent::empty())
+            {
                 Ok(r) => r.with_stream_content(sc),
                 Err(e) => return err_http(e),
             };
@@ -172,7 +179,12 @@ fn handle_wire_request_round_trip(reader: &mut PayloadReader<'_>) -> RpcOutcome 
                 let mut rbuf = Vec::new();
                 let head = read_request_head_async(&mut in_cur, &mut rbuf, &opts).await?;
                 let (ftag, flen) = framing_tag(head.framing);
-                Ok((head.method.as_str().to_string(), head.raw_target, ftag, flen))
+                Ok((
+                    head.method.as_str().to_string(),
+                    head.raw_target,
+                    ftag,
+                    flen,
+                ))
             });
             match res {
                 Ok((m, t, ftag, flen)) => RpcOutcome::ok_with(|w| {
@@ -391,7 +403,8 @@ fn handle_wire_errors(reader: &mut PayloadReader<'_>) -> RpcOutcome {
             }
         }
         1 => {
-            let raw = b"POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 5\r\nContent-Length: 10\r\n\r\n";
+            let raw =
+                b"POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 5\r\nContent-Length: 10\r\n\r\n";
             let mut cur = Cursor::new(raw.as_slice());
             let mut rbuf = Vec::new();
             match read_request_head(&mut cur, &mut rbuf, &opts) {
@@ -430,7 +443,8 @@ fn handle_wire_errors(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         }
         5 => {
             let small_opts = Http1Options::new().with_max_body_bytes(8);
-            let raw = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n9\r\n123456789\r\n0\r\n\r\n";
+            let raw =
+                b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n9\r\n123456789\r\n0\r\n\r\n";
             let mut cur = Cursor::new(raw.as_slice());
             let mut rbuf = Vec::new();
             match read_response(&mut cur, &mut rbuf, HttpMethod::Get, &small_opts) {
@@ -480,7 +494,9 @@ fn handle_wire_errors(reader: &mut PayloadReader<'_>) -> RpcOutcome {
             };
             let mut out = Cursor::new(Vec::new());
             match write_request(&mut out, &req, false) {
-                Ok(()) => RpcOutcome::fatal("長さ不明 StreamContent と Content-Length 併用が許容されました"),
+                Ok(()) => RpcOutcome::fatal(
+                    "長さ不明 StreamContent と Content-Length 併用が許容されました",
+                ),
                 Err(e) => err_http(e),
             }
         }

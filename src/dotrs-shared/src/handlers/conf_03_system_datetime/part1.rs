@@ -3,7 +3,7 @@ use core::cmp::Ordering;
 use core::time::Duration;
 use dotrs::System::{TimeSpan, UtcDateTime};
 
-use super::helpers::{finish, read_i128, read_i32, read_i64, read_string, read_u32, read_u8};
+use super::helpers::{finish, read_i32, read_i64, read_i128, read_string, read_u8, read_u32};
 use crate::protocol::{PayloadReader, RpcOutcome};
 use crate::server::HandlerRegistry;
 
@@ -14,16 +14,25 @@ pub fn register(reg: &mut HandlerRegistry) {
     reg.register("System.TimeSpan.SaturationEdge", handle_ts_saturation_edge);
     reg.register("System.TimeSpan.TryParse", handle_ts_try_parse);
     reg.register("System.TimeSpan.Display", handle_ts_display);
-    reg.register("System.TimeSpan.DurationInterop", handle_ts_duration_interop);
+    reg.register(
+        "System.TimeSpan.DurationInterop",
+        handle_ts_duration_interop,
+    );
 
     reg.register("System.UtcDateTime.FromUnix", handle_utc_from_unix);
-    reg.register("System.UtcDateTime.FromYmdHmsNano", handle_utc_from_ymd_hms_nano);
+    reg.register(
+        "System.UtcDateTime.FromYmdHmsNano",
+        handle_utc_from_ymd_hms_nano,
+    );
     reg.register("System.UtcDateTime.Arithmetic", handle_utc_arithmetic);
     reg.register("System.UtcDateTime.OverflowEdge", handle_utc_overflow_edge);
     reg.register("System.UtcDateTime.Iso8601", handle_utc_iso8601);
     reg.register("System.UtcDateTime.HttpDate", handle_utc_http_date);
     reg.register("System.UtcDateTime.IsLeapYear", handle_utc_is_leap_year);
-    reg.register("System.UtcDateTime.ToOffsetAndNow", handle_utc_to_offset_and_now);
+    reg.register(
+        "System.UtcDateTime.ToOffsetAndNow",
+        handle_utc_to_offset_and_now,
+    );
 }
 
 fn handle_ts_from_unit(reader: &mut PayloadReader<'_>) -> RpcOutcome {
@@ -221,7 +230,8 @@ fn handle_ts_duration_interop(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         Some(dur) => {
             let back = TimeSpan::from(dur);
             let same = back == ts;
-            let zero_dur_ok = TimeSpan::from(Duration::ZERO) == TimeSpan::ZERO && TimeSpan::default() == TimeSpan::ZERO;
+            let zero_dur_ok = TimeSpan::from(Duration::ZERO) == TimeSpan::ZERO
+                && TimeSpan::default() == TimeSpan::ZERO;
             RpcOutcome::ok_with(|w| {
                 w.write_bool(true);
                 w.write_u64(dur.as_secs());
@@ -525,7 +535,9 @@ fn handle_utc_to_offset_and_now(reader: &mut PayloadReader<'_>) -> RpcOutcome {
 
     if op == 1 {
         let now = UtcDateTime::now();
-        let reasonable = now.year() >= 2024 && now.year() <= 9999 && UtcDateTime::default() == UtcDateTime::UNIX_EPOCH;
+        let reasonable = now.year() >= 2024
+            && now.year() <= 9999
+            && UtcDateTime::default() == UtcDateTime::UNIX_EPOCH;
         return RpcOutcome::ok_with(|w| w.write_bool(reasonable));
     }
 

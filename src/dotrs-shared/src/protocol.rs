@@ -407,15 +407,16 @@ impl PayloadWriter {
 /// リクエストフレームを構築します（`[BodyLen][ReqId][ApiIdLen][ApiId][Args]`）。
 pub fn build_request_frame(req_id: u32, api_id: &str, args: &[u8]) -> Result<Vec<u8>, String> {
     let api_bytes = api_id.as_bytes();
-    let api_len =
-        u16::try_from(api_bytes.len()).map_err(|_| String::from("ApiId が長すぎます"))?;
+    let api_len = u16::try_from(api_bytes.len()).map_err(|_| String::from("ApiId が長すぎます"))?;
     let body_len = 4usize
         .checked_add(2)
         .and_then(|n| n.checked_add(api_bytes.len()))
         .and_then(|n| n.checked_add(args.len()))
         .ok_or_else(|| String::from("リクエストフレーム長がオーバーフローしました"))?;
     if body_len > MAX_BODY_LEN {
-        return Err(String::from("リクエストフレーム長が上限 64 MiB を超過しました"));
+        return Err(String::from(
+            "リクエストフレーム長が上限 64 MiB を超過しました",
+        ));
     }
     let body_len_u32 =
         u32::try_from(body_len).map_err(|_| String::from("BodyLen が u32 を超過しました"))?;
@@ -436,7 +437,9 @@ pub fn build_response_frame(req_id: u32, outcome: &RpcOutcome) -> Result<Vec<u8>
         .and_then(|n| n.checked_add(outcome.payload.len()))
         .ok_or_else(|| String::from("レスポンスフレーム長がオーバーフローしました"))?;
     if body_len > MAX_BODY_LEN {
-        return Err(String::from("レスポンスフレーム長が上限 64 MiB を超過しました"));
+        return Err(String::from(
+            "レスポンスフレーム長が上限 64 MiB を超過しました",
+        ));
     }
     let body_len_u32 =
         u32::try_from(body_len).map_err(|_| String::from("BodyLen が u32 を超過しました"))?;
@@ -488,7 +491,10 @@ pub fn read_frame_body<R: Read>(reader: &mut R) -> IoResult<Option<Vec<u8>>> {
     let mut read_len = 0usize;
     while read_len < 4 {
         let Some(dst) = len_buf.get_mut(read_len..) else {
-            return Err(IoError::new(IoErrorKind::InvalidData, "長さバッファ範囲不正"));
+            return Err(IoError::new(
+                IoErrorKind::InvalidData,
+                "長さバッファ範囲不正",
+            ));
         };
         match reader.read(dst) {
             Ok(0) => {
@@ -527,7 +533,10 @@ pub fn read_frame_body<R: Read>(reader: &mut R) -> IoResult<Option<Vec<u8>>> {
     let mut total = 0usize;
     while total < body_len {
         let Some(dst) = body.get_mut(total..) else {
-            return Err(IoError::new(IoErrorKind::InvalidData, "ボディバッファ範囲不正"));
+            return Err(IoError::new(
+                IoErrorKind::InvalidData,
+                "ボディバッファ範囲不正",
+            ));
         };
         match reader.read(dst) {
             Ok(0) => {
@@ -558,7 +567,10 @@ pub fn write_frame_all<W: Write>(writer: &mut W, frame: &[u8]) -> IoResult<()> {
     let mut written = 0usize;
     while written < frame.len() {
         let Some(rest) = frame.get(written..) else {
-            return Err(IoError::new(IoErrorKind::InvalidData, "送信スライス範囲不正"));
+            return Err(IoError::new(
+                IoErrorKind::InvalidData,
+                "送信スライス範囲不正",
+            ));
         };
         match writer.write(rest) {
             Ok(0) => {

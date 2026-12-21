@@ -253,7 +253,13 @@ fn register_offset_date_time(reg: &mut SuiteRegistry) {
             w.write_u8(1);
             w.write_str("2026-12-01T00:00:00Z");
         },
-        |resp| check_changed_str_pair(resp, "2026-12-01T00:00:00.0000000+00:00", "2026-12-01T00:00:00Z"),
+        |resp| {
+            check_changed_str_pair(
+                resp,
+                "2026-12-01T00:00:00.0000000+00:00",
+                "2026-12-01T00:00:00Z",
+            )
+        },
     );
     reg.add_with_verifier(
         "System",
@@ -265,7 +271,13 @@ fn register_offset_date_time(reg: &mut SuiteRegistry) {
             w.write_u8(1);
             w.write_str("2026-12-01T09:00:00+09:00");
         },
-        |resp| check_changed_str_pair(resp, "2026-12-01T09:00:00.0000000+09:00", "2026-12-01T09:00:00+09:00"),
+        |resp| {
+            check_changed_str_pair(
+                resp,
+                "2026-12-01T09:00:00.0000000+09:00",
+                "2026-12-01T09:00:00+09:00",
+            )
+        },
     );
     reg.add_with_verifier(
         "System",
@@ -277,7 +289,13 @@ fn register_offset_date_time(reg: &mut SuiteRegistry) {
             w.write_u8(1);
             w.write_str("2026-12-01T00:00:00.250-14:00");
         },
-        |resp| check_changed_str_pair(resp, "2026-12-01T00:00:00.2500000-14:00", "2026-12-01T00:00:00.250-14:00"),
+        |resp| {
+            check_changed_str_pair(
+                resp,
+                "2026-12-01T00:00:00.2500000-14:00",
+                "2026-12-01T00:00:00.250-14:00",
+            )
+        },
     );
     reg.add_with_verifier(
         "System",
@@ -385,7 +403,9 @@ fn verify_local_offset(resp: &FourEnvResponses) -> Result<(), String> {
     let _m_mins = parse_local_offset_tuple("dotrs-musl", &musl.payload)?;
 
     if w_mins != o_mins {
-        return Err(format!("Windows ローカルオフセット不一致: dotrs-win={w_mins}, csharp={o_mins}"));
+        return Err(format!(
+            "Windows ローカルオフセット不一致: dotrs-win={w_mins}, csharp={o_mins}"
+        ));
     }
     Ok(())
 }
@@ -393,17 +413,26 @@ fn verify_local_offset(resp: &FourEnvResponses) -> Result<(), String> {
 fn parse_local_offset_tuple(env: &str, payload: &[u8]) -> Result<i32, String> {
     let mut r = PayloadReader::new(payload);
     let mins = r.read_i32().map_err(|e| format!("[{env}] デコード: {e}"))?;
-    let nanos = r.read_i128().map_err(|e| format!("[{env}] デコード: {e}"))?;
-    let utc_ok = r.read_bool().map_err(|e| format!("[{env}] デコード: {e}"))?;
-    let local_eq = r.read_bool().map_err(|e| format!("[{env}] デコード: {e}"))?;
-    r.ensure_exhausted().map_err(|e| format!("[{env}] 余剰: {e}"))?;
+    let nanos = r
+        .read_i128()
+        .map_err(|e| format!("[{env}] デコード: {e}"))?;
+    let utc_ok = r
+        .read_bool()
+        .map_err(|e| format!("[{env}] デコード: {e}"))?;
+    let local_eq = r
+        .read_bool()
+        .map_err(|e| format!("[{env}] デコード: {e}"))?;
+    r.ensure_exhausted()
+        .map_err(|e| format!("[{env}] 余剰: {e}"))?;
 
     if !(-840..=840).contains(&mins) {
         return Err(format!("[{env}] オフセット範囲外: {mins}"));
     }
     let expected_nanos = i128::from(mins).saturating_mul(60_000_000_000);
     if nanos != expected_nanos || !utc_ok || !local_eq {
-        return Err(format!("[{env}] LocalOffset 不整合: mins={mins}, nanos={nanos}, utc_ok={utc_ok}, local_eq={local_eq}"));
+        return Err(format!(
+            "[{env}] LocalOffset 不整合: mins={mins}, nanos={nanos}, utc_ok={utc_ok}, local_eq={local_eq}"
+        ));
     }
     Ok(mins)
 }
@@ -441,7 +470,9 @@ fn verify_dow_iso(resp: &FourEnvResponses) -> Result<(), String> {
     r.ensure_exhausted().map_err(|e| format!("余剰: {e}"))?;
     let expected_iso = if sun == 0 { 7 } else { sun };
     if iso != expected_iso {
-        return Err(format!("DayOfWeek ISO 曜日番号不一致: sun={sun}, iso={iso}"));
+        return Err(format!(
+            "DayOfWeek ISO 曜日番号不一致: sun={sun}, iso={iso}"
+        ));
     }
     Ok(())
 }

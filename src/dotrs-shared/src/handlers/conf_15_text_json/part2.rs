@@ -8,9 +8,9 @@ use alloc::vec::Vec;
 use dotrs::System::Collections::{Dictionary, HashSet, OrderedDictionary};
 use dotrs::System::IO::{Cursor, IoError, IoErrorKind, IoResult, Path, PathBuf, Read, Write};
 use dotrs::System::Text::Json::{
-    JsonDeserialize, JsonError, JsonErrorKind, JsonObject, JsonOptions, JsonResult,
-    JsonSerialize, JsonSerializer, JsonValue, extract_object_field,
-    extract_object_field_or_else, extract_object_field_with_options,
+    JsonDeserialize, JsonError, JsonErrorKind, JsonObject, JsonOptions, JsonResult, JsonSerialize,
+    JsonSerializer, JsonValue, extract_object_field, extract_object_field_or_else,
+    extract_object_field_with_options,
 };
 use dotrs::System::Threading::block_on;
 use dotrs::System::{
@@ -22,10 +22,22 @@ use crate::protocol::{PayloadReader, RpcOutcome};
 use crate::server::HandlerRegistry;
 
 pub fn register(reg: &mut HandlerRegistry) {
-    reg.register("System.Text.Json.JsonSerializer.StreamAndAsync", handle_stream_and_async);
-    reg.register("System.Text.Json.JsonTraits.BuiltinsRoundTrip", handle_builtins_roundtrip);
-    reg.register("System.Text.Json.JsonTraits.HelpersAndErrors", handle_helpers_and_errors);
-    reg.register("System.Text.Json.JsonError.Inspect", handle_json_error_inspect);
+    reg.register(
+        "System.Text.Json.JsonSerializer.StreamAndAsync",
+        handle_stream_and_async,
+    );
+    reg.register(
+        "System.Text.Json.JsonTraits.BuiltinsRoundTrip",
+        handle_builtins_roundtrip,
+    );
+    reg.register(
+        "System.Text.Json.JsonTraits.HelpersAndErrors",
+        handle_helpers_and_errors,
+    );
+    reg.register(
+        "System.Text.Json.JsonError.Inspect",
+        handle_json_error_inspect,
+    );
 }
 
 struct FailingWriter;
@@ -49,11 +61,7 @@ impl Read for FailingReader {
 }
 
 pub(super) fn check(cond: bool, msg: &str) -> Result<(), String> {
-    if cond {
-        Ok(())
-    } else {
-        Err(String::from(msg))
-    }
+    if cond { Ok(()) } else { Err(String::from(msg)) }
 }
 
 fn handle_stream_and_async(reader: &mut PayloadReader<'_>) -> RpcOutcome {
@@ -114,16 +122,22 @@ fn handle_stream_and_async(reader: &mut PayloadReader<'_>) -> RpcOutcome {
                 JsonSerializer::deserialize_from_reader_async(&mut a_cur).await?;
 
             let mut p_out = Vec::new();
-            JsonSerializer::serialize_to_writer_with_options_async(&mut p_out, &obj, &pretty_ignore)
-                .await?;
+            JsonSerializer::serialize_to_writer_with_options_async(
+                &mut p_out,
+                &obj,
+                &pretty_ignore,
+            )
+            .await?;
             let bom_payload = "\u{FEFF}// comment\n[\"x\", \"y\",]";
             let mut bom_cur = Cursor::new(bom_payload.as_bytes());
             let jsonc_opts = JsonOptions::new()
                 .with_allow_comments(true)
                 .with_allow_trailing_commas(true);
-            let dec_tags: Vec<String> =
-                JsonSerializer::deserialize_from_reader_with_options_async(&mut bom_cur, &jsonc_opts)
-                    .await?;
+            let dec_tags: Vec<String> = JsonSerializer::deserialize_from_reader_with_options_async(
+                &mut bom_cur,
+                &jsonc_opts,
+            )
+            .await?;
 
             let mut line_out = Vec::new();
             JsonSerializer::write_line_async(&mut line_out, &json!({"a": 1})).await?;
@@ -135,7 +149,10 @@ fn handle_stream_and_async(reader: &mut PayloadReader<'_>) -> RpcOutcome {
                 && dec_tags == vec![String::from("x"), String::from("y")]
                 && line_out == b"{\"a\":1}\n{\"k\":2}\n")
         });
-        check(async_ok.map_err(|e| format!("{e}"))?, "非同期 I/O 往復不一致")?;
+        check(
+            async_ok.map_err(|e| format!("{e}"))?,
+            "非同期 I/O 往復不一致",
+        )?;
 
         // IoError 伝播確認
         let w_err = JsonSerializer::serialize_to_writer(&mut FailingWriter, &123i32);
@@ -163,8 +180,7 @@ where
     T: JsonSerialize + JsonDeserialize + PartialEq,
 {
     let encoded = JsonSerializer::serialize(val).map_err(|e| format!("直列化失敗: {e}"))?;
-    let decoded: T =
-        JsonSerializer::deserialize(&encoded).map_err(|e| format!("復元失敗: {e}"))?;
+    let decoded: T = JsonSerializer::deserialize(&encoded).map_err(|e| format!("復元失敗: {e}"))?;
     if &decoded == val {
         Ok(())
     } else {
@@ -238,7 +254,10 @@ fn handle_builtins_roundtrip(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         let _ = odict.insert(String::from("first"), 1i32);
         roundtrip_eq(&odict)?;
         let odict_json = JsonSerializer::serialize(&odict).map_err(|e| format!("{e}"))?;
-        check(odict_json == r#"{"second":2,"first":1}"#, "OrderedDictionary 順序不一致")?;
+        check(
+            odict_json == r#"{"second":2,"first":1}"#,
+            "OrderedDictionary 順序不一致",
+        )?;
 
         roundtrip_eq(&(1i32, String::from("two")))?;
         roundtrip_eq(&(1i32, true, String::from("three")))?;
@@ -251,8 +270,8 @@ fn handle_builtins_roundtrip(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         let utc = JsonSerializer::deserialize::<UtcDateTime>(r#""2026-03-15T12:34:56Z""#)
             .map_err(|e| format!("{e}"))?;
         roundtrip_eq(&utc)?;
-        let date_only =
-            JsonSerializer::deserialize::<DateOnly>(r#""2026-03-15""#).map_err(|e| format!("{e}"))?;
+        let date_only = JsonSerializer::deserialize::<DateOnly>(r#""2026-03-15""#)
+            .map_err(|e| format!("{e}"))?;
         roundtrip_eq(&date_only)?;
         let time_only =
             JsonSerializer::deserialize::<TimeOnly>(r#""12:34:56""#).map_err(|e| format!("{e}"))?;
@@ -264,11 +283,11 @@ fn handle_builtins_roundtrip(reader: &mut PayloadReader<'_>) -> RpcOutcome {
             JsonSerializer::deserialize::<OffsetDateTime>(r#""2026-03-15T21:00:00+09:00""#)
                 .map_err(|e| format!("{e}"))?;
         roundtrip_eq(&offset)?;
-        let ts = JsonSerializer::deserialize::<TimeSpan>(r#""01:02:03""#)
-            .map_err(|e| format!("{e}"))?;
+        let ts =
+            JsonSerializer::deserialize::<TimeSpan>(r#""01:02:03""#).map_err(|e| format!("{e}"))?;
         roundtrip_eq(&ts)?;
-        let ver = JsonSerializer::deserialize::<Version>(r#""1.2.3.4""#)
-            .map_err(|e| format!("{e}"))?;
+        let ver =
+            JsonSerializer::deserialize::<Version>(r#""1.2.3.4""#).map_err(|e| format!("{e}"))?;
         roundtrip_eq(&ver)?;
         let semver = JsonSerializer::deserialize::<SemVer>(r#""1.2.3-alpha.1+build.9""#)
             .map_err(|e| format!("{e}"))?;
@@ -278,7 +297,10 @@ fn handle_builtins_roundtrip(reader: &mut PayloadReader<'_>) -> RpcOutcome {
 
         let path_ref = Path::new("folder/item.txt");
         let path_json = JsonSerializer::serialize(&path_ref).map_err(|e| format!("{e}"))?;
-        check(path_json == r#""folder/item.txt""#, "Path<'_> シリアライズ不一致")?;
+        check(
+            path_json == r#""folder/item.txt""#,
+            "Path<'_> シリアライズ不一致",
+        )?;
 
         let fixed_arr: [i32; 3] = [7, 8, 9];
         let fixed_json = JsonSerializer::serialize(&fixed_arr).map_err(|e| format!("{e}"))?;
@@ -306,7 +328,10 @@ fn handle_helpers_and_errors(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         let arc_null: Arc<JsonValue> = Arc::new(JsonValue::Null);
         check(none_opt.is_json_null(), "Option::None is_json_null 失敗")?;
         check(!some_opt.is_json_null(), "Option::Some is_json_null 失敗")?;
-        check(box_null.is_json_null(), "Box<Option::None> is_json_null 失敗")?;
+        check(
+            box_null.is_json_null(),
+            "Box<Option::None> is_json_null 失敗",
+        )?;
         check(arc_null.is_json_null(), "Arc<Null> is_json_null 失敗")?;
         check(
             <Option<String> as JsonDeserialize>::missing_field_value() == Some(None),
@@ -446,7 +471,10 @@ fn handle_json_error_inspect(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         )?;
 
         let io_err: JsonError = IoError::new(IoErrorKind::UnexpectedEof, "eof").into();
-        check(matches!(io_err.kind(), JsonErrorKind::Io(_)), "From<IoError> 失敗")?;
+        check(
+            matches!(io_err.kind(), JsonErrorKind::Io(_)),
+            "From<IoError> 失敗",
+        )?;
 
         // 構文エラー種別網羅
         check(
@@ -510,8 +538,13 @@ fn handle_json_error_inspect(reader: &mut PayloadReader<'_>) -> RpcOutcome {
 
         // 複数行エラーの line / column 検証
         let multi = "{\n  \"ok\": true,\n  \"bad\": 01\n}";
-        let err = JsonValue::parse(multi).err().ok_or_else(|| String::from("エラー期待"))?;
-        check(err.line() == 3 && err.column() >= 9, "複数行エラー行番号/列番号不一致")?;
+        let err = JsonValue::parse(multi)
+            .err()
+            .ok_or_else(|| String::from("エラー期待"))?;
+        check(
+            err.line() == 3 && err.column() >= 9,
+            "複数行エラー行番号/列番号不一致",
+        )?;
 
         Ok(())
     })();

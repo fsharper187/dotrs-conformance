@@ -61,7 +61,9 @@ fn verify_p256_sign_changed(
     rw.ensure_exhausted()?;
 
     if !w_det || !w_ver {
-        return Err(String::from("[dotrs] RFC 6979 決定論的署名または自己検証が false です"));
+        return Err(String::from(
+            "[dotrs] RFC 6979 決定論的署名または自己検証が false です",
+        ));
     }
     if w_s1 != expected_dotrs_sig || w_s2 != expected_dotrs_sig {
         return Err(format!(
@@ -82,7 +84,9 @@ fn verify_secp256k1_sign_res(resp: &FourEnvResponses) -> Result<(), String> {
     let der = r.read_bytes()?;
     r.ensure_exhausted()?;
     if !ok {
-        return Err(String::from("secp256k1 署名・BIP-62 検証フラグが false です"));
+        return Err(String::from(
+            "secp256k1 署名・BIP-62 検証フラグが false です",
+        ));
     }
     if raw64.len() != 64 || der.len() < 8 || der.len() > 73 {
         return Err(format!(

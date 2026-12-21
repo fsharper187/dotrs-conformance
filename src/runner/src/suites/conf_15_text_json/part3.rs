@@ -15,7 +15,11 @@ pub fn register(reg: &mut SuiteRegistry) {
         ("i64_max", "9223372036854775807", "i64::MAX 精度保持"),
         ("u64_max", "18446744073709551615", "u64::MAX 精度保持"),
         ("above_f64_safe_int", "9007199254740993", "2^53+1 精度保持"),
-        ("above_i64_max", "9223372036854775808", "i64::MAX+1 (u64のみSome)"),
+        (
+            "above_i64_max",
+            "9223372036854775808",
+            "i64::MAX+1 (u64のみSome)",
+        ),
         ("negative_one", "-1", "-1 (i64のみSome)"),
     ];
     for (name, input, summary) in num_cases {
@@ -230,7 +234,9 @@ fn verify_kind_bool_common(resp: &FourEnvResponses, expected_orig: &str) -> Resu
     let o_kind = r_o.read_str()?;
     r_o.ensure_exhausted()?;
     if o_kind != expected_orig {
-        return Err(format!("[csharp] 期待 \"{expected_orig}\" に対し \"{o_kind}\""));
+        return Err(format!(
+            "[csharp] 期待 \"{expected_orig}\" に対し \"{o_kind}\""
+        ));
     }
 
     let w = assert_dotrs_3env_equal(resp)?;

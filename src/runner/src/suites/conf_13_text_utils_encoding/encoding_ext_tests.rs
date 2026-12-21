@@ -3,8 +3,8 @@ use alloc::string::String;
 use dotrs_conformance_shared::PayloadReader;
 
 use super::{
-    check_eq, read_single_bytes, read_single_str,
-    verify_dotrs_three_expected_error, verify_dotrs_three_ok,
+    check_eq, read_single_bytes, read_single_str, verify_dotrs_three_expected_error,
+    verify_dotrs_three_ok,
 };
 use crate::client::FourEnvResponses;
 use crate::engine::{CompareMode, SuiteRegistry, VerifyFn};
@@ -39,7 +39,9 @@ fn verify_err_detail(
     check_eq("length", len, exp_len)?;
     check_eq("io_kind", io_kind, exp_io_kind)?;
     if msg.is_empty() || !disp.contains("文字コード変換エラー") {
-        return Err(format!("メッセージ/Display が不正です: msg={msg:?}, disp={disp:?}"));
+        return Err(format!(
+            "メッセージ/Display が不正です: msg={msg:?}, disp={disp:?}"
+        ));
     }
     Ok(())
 }
@@ -92,7 +94,13 @@ fn register_options_and_errors(reg: &mut SuiteRegistry) {
             w.write_u8(0);
             w.write_bytes(b"\xFF\xFEA\x00");
         },
-        |r| check_eq("str", read_single_str(verify_dotrs_three_ok(r)?)?, "\u{FEFF}A"),
+        |r| {
+            check_eq(
+                "str",
+                read_single_str(verify_dotrs_three_ok(r)?)?,
+                "\u{FEFF}A",
+            )
+        },
     );
 
     // EncodingOptions: accept_compat_variants_on_encode=false
@@ -249,7 +257,13 @@ fn register_maps_and_hooks(reg: &mut SuiteRegistry) {
             w.write_u8(6);
             w.write_bytes(b"A\x80\xFFB");
         },
-        |r| check_eq("str", read_single_str(verify_dotrs_three_ok(r)?)?, "A<EUR><FF>B"),
+        |r| {
+            check_eq(
+                "str",
+                read_single_str(verify_dotrs_three_ok(r)?)?,
+                "A<EUR><FF>B",
+            )
+        },
     );
 
     reg.add_with_verifier(
@@ -306,7 +320,13 @@ fn register_maps_and_hooks(reg: &mut SuiteRegistry) {
             w.write_u8(7);
             w.write_bytes("X😀あY".as_bytes());
         },
-        |r| check_eq("bytes", read_single_bytes(verify_dotrs_three_ok(r)?)?, b"X:grin:aY".as_slice()),
+        |r| {
+            check_eq(
+                "bytes",
+                read_single_bytes(verify_dotrs_three_ok(r)?)?,
+                b"X:grin:aY".as_slice(),
+            )
+        },
     );
 
     reg.add_with_verifier(
@@ -443,7 +463,13 @@ fn register_normalize_and_detect(reg: &mut SuiteRegistry) {
             w.write_u8(0);
             w.write_str("〜～−－");
         },
-        |r| check_eq("str", read_single_str(verify_dotrs_three_ok(r)?)?, "〜～−－"),
+        |r| {
+            check_eq(
+                "str",
+                read_single_str(verify_dotrs_three_ok(r)?)?,
+                "〜～−－",
+            )
+        },
     );
 
     reg.add_with_verifier(
@@ -456,7 +482,13 @@ fn register_normalize_and_detect(reg: &mut SuiteRegistry) {
             w.write_u8(1);
             w.write_str(all_jis);
         },
-        |r| check_eq("str", read_single_str(verify_dotrs_three_ok(r)?)?, "―～∥－￠￡￢"),
+        |r| {
+            check_eq(
+                "str",
+                read_single_str(verify_dotrs_three_ok(r)?)?,
+                "―～∥－￠￡￢",
+            )
+        },
     );
 
     reg.add_with_verifier(
@@ -469,17 +501,27 @@ fn register_normalize_and_detect(reg: &mut SuiteRegistry) {
             w.write_u8(2);
             w.write_str(all_win31j);
         },
-        |r| check_eq("str", read_single_str(verify_dotrs_three_ok(r)?)?, "—〜‖−¢£¬"),
+        |r| {
+            check_eq(
+                "str",
+                read_single_str(verify_dotrs_three_ok(r)?)?,
+                "—〜‖−¢£¬",
+            )
+        },
     );
 
     // detect / detect_detailed 全4段階
     let detect_cases: &[(&str, &[u8], VerifyFn)] = &[
-        ("detect_bom_utf32le_over_utf16le", b"\xFF\xFE\x00\x00A\x00\x00\x00", |r| {
-            verify_detect_detail(r, 4, 100, 100, true)
-        }),
-        ("detect_bom_utf32be", b"\x00\x00\xFE\xFF\x00\x00\x00A", |r| {
-            verify_detect_detail(r, 5, 100, 100, true)
-        }),
+        (
+            "detect_bom_utf32le_over_utf16le",
+            b"\xFF\xFE\x00\x00A\x00\x00\x00",
+            |r| verify_detect_detail(r, 4, 100, 100, true),
+        ),
+        (
+            "detect_bom_utf32be",
+            b"\x00\x00\xFE\xFF\x00\x00\x00A",
+            |r| verify_detect_detail(r, 5, 100, 100, true),
+        ),
         ("detect_bom_utf8bom", b"\xEF\xBB\xBFhello", |r| {
             verify_detect_detail(r, 1, 100, 100, true)
         }),
@@ -489,7 +531,9 @@ fn register_normalize_and_detect(reg: &mut SuiteRegistry) {
         ("detect_bom_utf16be", b"\xFE\xFF\x00A", |r| {
             verify_detect_detail(r, 3, 100, 100, true)
         }),
-        ("detect_empty_utf8_conf50", b"", |r| verify_detect_detail(r, 0, 50, 50, false)),
+        ("detect_empty_utf8_conf50", b"", |r| {
+            verify_detect_detail(r, 0, 50, 50, false)
+        }),
         (
             "detect_iso2022jp_conf98",
             b"ABC\x1B$B$3$s$K$A$O\x1B(B",

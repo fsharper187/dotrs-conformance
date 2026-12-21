@@ -1,6 +1,8 @@
 mod part1;
 mod part2;
 mod verifiers;
+mod verifiers_env_guid;
+mod verifiers_random_convert;
 
 use crate::engine::SuiteRegistry;
 

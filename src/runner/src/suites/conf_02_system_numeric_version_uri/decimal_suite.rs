@@ -221,7 +221,12 @@ pub fn register(reg: &mut SuiteRegistry) {
         ("variant_ok", "12.50", true, "12.50"),
         ("variant_empty", "  ", false, "Empty"),
         ("variant_invalid", "1.2.3", false, "InvalidFormat"),
-        ("variant_overflow", "79228162514264337593543950336", false, "Overflow"),
+        (
+            "variant_overflow",
+            "79228162514264337593543950336",
+            false,
+            "Overflow",
+        ),
     ];
     for &(name, input, expect_ok, expect_str) in parse_variants {
         let verifier: fn(&FourEnvResponses) -> Result<(), String> = match (expect_ok, expect_str) {
@@ -419,7 +424,12 @@ pub fn register(reg: &mut SuiteRegistry) {
         ("div_2_by_3", 3, "2", "3"),
         ("rem_neg_10_5_by_3", 4, "-10.5", "3"),
         ("neg_42_5", 5, "-42.5", "0"),
-        ("add_max_0_4_to_even", 0, "79228162514264337593543950335", "0.4"),
+        (
+            "add_max_0_4_to_even",
+            0,
+            "79228162514264337593543950335",
+            "0.4",
+        ),
     ];
     for (name, op, a, b) in checked_ok {
         reg.add(
@@ -465,11 +475,31 @@ pub fn register(reg: &mut SuiteRegistry) {
     );
 
     let checked_err = [
-        ("add_max_0_5_overflow", 0u8, "79228162514264337593543950335", "0.5"),
-        ("sub_min_1_overflow", 1, "-79228162514264337593543950335", "1"),
-        ("mul_max_2_overflow", 2, "79228162514264337593543950335", "2"),
+        (
+            "add_max_0_5_overflow",
+            0u8,
+            "79228162514264337593543950335",
+            "0.5",
+        ),
+        (
+            "sub_min_1_overflow",
+            1,
+            "-79228162514264337593543950335",
+            "1",
+        ),
+        (
+            "mul_max_2_overflow",
+            2,
+            "79228162514264337593543950335",
+            "2",
+        ),
         ("div_by_zero", 3, "1", "0"),
-        ("div_max_by_0_1_overflow", 3, "79228162514264337593543950335", "0.1"),
+        (
+            "div_max_by_0_1_overflow",
+            3,
+            "79228162514264337593543950335",
+            "0.1",
+        ),
         ("rem_by_zero", 4, "1", "0"),
     ];
     for (name, op, a, b) in checked_err {
@@ -555,17 +585,71 @@ pub fn register(reg: &mut SuiteRegistry) {
     );
 
     // SaturatingOrOp (Changed: dotrs saturates/zero-safe vs .NET throws)
-    let sat_cases: &[(&str, u8, &str, &str, fn(&FourEnvResponses) -> Result<(), String>)] = &[
-        ("op_add_sat_max", 0, "79228162514264337593543950335", "1", verify_sat_max),
-        ("op_sub_sat_min", 1, "-79228162514264337593543950335", "1", verify_sat_min),
-        ("op_mul_sat_max", 2, "79228162514264337593543950335", "2", verify_sat_max),
-        ("op_mul_sat_min", 2, "79228162514264337593543950335", "-2", verify_sat_min),
-        ("op_div_sat_max", 3, "79228162514264337593543950335", "0.1", verify_sat_max),
+    let sat_cases: &[(
+        &str,
+        u8,
+        &str,
+        &str,
+        fn(&FourEnvResponses) -> Result<(), String>,
+    )] = &[
+        (
+            "op_add_sat_max",
+            0,
+            "79228162514264337593543950335",
+            "1",
+            verify_sat_max,
+        ),
+        (
+            "op_sub_sat_min",
+            1,
+            "-79228162514264337593543950335",
+            "1",
+            verify_sat_min,
+        ),
+        (
+            "op_mul_sat_max",
+            2,
+            "79228162514264337593543950335",
+            "2",
+            verify_sat_max,
+        ),
+        (
+            "op_mul_sat_min",
+            2,
+            "79228162514264337593543950335",
+            "-2",
+            verify_sat_min,
+        ),
+        (
+            "op_div_sat_max",
+            3,
+            "79228162514264337593543950335",
+            "0.1",
+            verify_sat_max,
+        ),
         ("op_div_zero_safe", 3, "1", "0", verify_sat_zero),
         ("op_rem_zero_safe", 4, "1", "0", verify_sat_zero),
-        ("sat_add_max", 5, "79228162514264337593543950335", "1", verify_sat_max),
-        ("sat_sub_min", 6, "-79228162514264337593543950335", "1", verify_sat_min),
-        ("sat_mul_min", 7, "79228162514264337593543950335", "-2", verify_sat_min),
+        (
+            "sat_add_max",
+            5,
+            "79228162514264337593543950335",
+            "1",
+            verify_sat_max,
+        ),
+        (
+            "sat_sub_min",
+            6,
+            "-79228162514264337593543950335",
+            "1",
+            verify_sat_min,
+        ),
+        (
+            "sat_mul_min",
+            7,
+            "79228162514264337593543950335",
+            "-2",
+            verify_sat_min,
+        ),
     ];
     for &(name, op, a, b, verifier) in sat_cases {
         reg.add_with_verifier(
@@ -647,7 +731,11 @@ pub fn register(reg: &mut SuiteRegistry) {
     }
 
     // IntegralOps
-    for (name, val) in [("neg_2_75", "-2.75"), ("pos_2_75", "2.75"), ("zero_scaled", "0.00")] {
+    for (name, val) in [
+        ("neg_2_75", "-2.75"),
+        ("pos_2_75", "2.75"),
+        ("zero_scaled", "0.00"),
+    ] {
         reg.add(
             NS,
             "System.Decimal.IntegralOps",

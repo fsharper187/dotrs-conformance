@@ -13,11 +13,17 @@ pub(super) fn register(reg: &mut HandlerRegistry) {
     // System.Guid
     reg.register("System.Guid.Empty", handle_guid_empty);
     reg.register("System.Guid.ParseAndFormat", handle_guid_parse_and_format);
-    reg.register("System.Guid.FromStrAndOrder", handle_guid_from_str_and_order);
+    reg.register(
+        "System.Guid.FromStrAndOrder",
+        handle_guid_from_str_and_order,
+    );
     reg.register("System.Guid.BytesEndianness", handle_guid_bytes_endianness);
     reg.register("System.Guid.CreateV4", handle_guid_create_v4);
     reg.register("System.Guid.CreateV7", handle_guid_create_v7);
-    reg.register("System.Guid.CreateV7WithTimestamp", handle_guid_create_v7_with_timestamp);
+    reg.register(
+        "System.Guid.CreateV7WithTimestamp",
+        handle_guid_create_v7_with_timestamp,
+    );
 
     // System.Random
     reg.register("System.Random.FromSeedSuite", handle_random_from_seed_suite);
@@ -32,7 +38,10 @@ pub(super) fn register(reg: &mut HandlerRegistry) {
     reg.register("System.Convert.ToBase64", handle_convert_to_base64);
     reg.register("System.Convert.FromBase64", handle_convert_from_base64);
     reg.register("System.Convert.ToBase64Url", handle_convert_to_base64_url);
-    reg.register("System.Convert.FromBase64Url", handle_convert_from_base64_url);
+    reg.register(
+        "System.Convert.FromBase64Url",
+        handle_convert_from_base64_url,
+    );
     reg.register("System.Convert.ToHex", handle_convert_to_hex);
     reg.register("System.Convert.FromHex", handle_convert_from_hex);
     reg.register("System.Convert.ErrorKinds", handle_convert_error_kinds);
@@ -77,7 +86,9 @@ fn handle_guid_from_str_and_order(reader: &mut PayloadReader<'_>) -> RpcOutcome 
         return RpcOutcome::fatal(&e);
     }
 
-    let ok_parse = "00112233-4455-6677-8899-aabbccddeeff".parse::<Guid>().is_ok();
+    let ok_parse = "00112233-4455-6677-8899-aabbccddeeff"
+        .parse::<Guid>()
+        .is_ok();
     let err_parse = "invalid-guid".parse::<Guid>().is_err();
     let default_empty = Guid::default() == Guid::EMPTY;
     let empty_ts_none = Guid::EMPTY.timestamp_millis_v7().is_none();
@@ -89,8 +100,8 @@ fn handle_guid_from_str_and_order(reader: &mut PayloadReader<'_>) -> RpcOutcome 
 
     let g_small = Guid::from_bytes([0x00; 16]);
     let g_mid = Guid::from_bytes([
-        0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77,
-        0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff,
+        0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee,
+        0xff,
     ]);
     let g_large = Guid::from_bytes([0xFF; 16]);
     let order_ok = g_small < g_mid && g_mid < g_large && g_mid.as_bytes() == &g_mid.to_bytes();
@@ -221,7 +232,9 @@ fn handle_guid_create_v7_with_timestamp(reader: &mut PayloadReader<'_>) -> RpcOu
     let utc = UtcDateTime::from_unix_millis(unix_millis);
     let g = match Guid::create_v7_with_timestamp(utc) {
         Ok(v) => v,
-        Err(e) => return RpcOutcome::expected_error(&format!("create_v7_with_timestamp 失敗: {e}")),
+        Err(e) => {
+            return RpcOutcome::expected_error(&format!("create_v7_with_timestamp 失敗: {e}"));
+        }
     };
     let variant_bits = g.as_bytes().get(8).copied().unwrap_or(0) >> 6;
     let extracted_ms = g.timestamp_millis_v7().unwrap_or(0);
@@ -434,7 +447,9 @@ fn handle_random_fill_secure(reader: &mut PayloadReader<'_>) -> RpcOutcome {
     let ok = Random::fill_secure_bytes(&mut buf);
     let hex = match Random::create_secure_hex_string(hex_len as usize, lowercase) {
         Ok(s) => s,
-        Err(e) => return RpcOutcome::expected_error(&format!("create_secure_hex_string 失敗: {e}")),
+        Err(e) => {
+            return RpcOutcome::expected_error(&format!("create_secure_hex_string 失敗: {e}"));
+        }
     };
     RpcOutcome::ok_with(|w| {
         w.write_bool(ok);
@@ -552,7 +567,8 @@ fn handle_convert_error_kinds(reader: &mut PayloadReader<'_>) -> RpcOutcome {
 
     let err_len_ref: &dyn CoreError = &ConvertError::InvalidLength;
     let display_ok = ConvertError::InvalidLength.to_string() == "変換元データの長さが不正です"
-        && ConvertError::InvalidCharacter.to_string() == "変換元に許可されていない文字が含まれています"
+        && ConvertError::InvalidCharacter.to_string()
+            == "変換元に許可されていない文字が含まれています"
         && ConvertError::InvalidPadding.to_string() == "Base64 パディングの形式が不正です"
         && err_len_ref.source().is_none();
 

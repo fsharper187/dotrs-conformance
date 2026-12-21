@@ -445,13 +445,17 @@ fn verify_mtls_optional_no_cert(resp: &FourEnvResponses) -> Result<(), String> {
     let o = expect_ok_outcome("csharp", orig)?;
     let (o_saw, o_pong) = decode_mtls_tuple("csharp", &o.payload)?;
     if o_saw || o_pong != "mtls-pong" {
-        return Err(format!("[csharp] Optional未提示期待値不一致: saw={o_saw}, pong={o_pong}"));
+        return Err(format!(
+            "[csharp] Optional未提示期待値不一致: saw={o_saw}, pong={o_pong}"
+        ));
     }
 
     let w = ensure_dotrs_outcomes_match(resp)?;
     let (w_saw, w_pong) = decode_mtls_tuple("dotrs-win", &w.payload)?;
     if w_saw || w_pong != "mtls-pong" {
-        return Err(format!("[dotrs] Optional未提示期待値不一致: saw={w_saw}, pong={w_pong}"));
+        return Err(format!(
+            "[dotrs] Optional未提示期待値不一致: saw={w_saw}, pong={w_pong}"
+        ));
     }
     Ok(())
 }
@@ -464,13 +468,17 @@ fn verify_mtls_optional_with_cert(resp: &FourEnvResponses) -> Result<(), String>
     let o = expect_ok_outcome("csharp", orig)?;
     let (o_saw, o_pong) = decode_mtls_tuple("csharp", &o.payload)?;
     if !o_saw || o_pong != "mtls-pong" {
-        return Err(format!("[csharp] Optional提示期待値不一致: saw={o_saw}, pong={o_pong}"));
+        return Err(format!(
+            "[csharp] Optional提示期待値不一致: saw={o_saw}, pong={o_pong}"
+        ));
     }
 
     let w = ensure_dotrs_outcomes_match(resp)?;
     let (w_saw, w_pong) = decode_mtls_tuple("dotrs-win", &w.payload)?;
     if !w_saw || w_pong != "mtls-pong" {
-        return Err(format!("[dotrs] Optional提示期待値不一致: saw={w_saw}, pong={w_pong}"));
+        return Err(format!(
+            "[dotrs] Optional提示期待値不一致: saw={w_saw}, pong={w_pong}"
+        ));
     }
     Ok(())
 }

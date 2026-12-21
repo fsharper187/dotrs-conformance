@@ -12,25 +12,55 @@ use crate::protocol::{PayloadReader, PayloadWriter, RpcOutcome};
 use crate::server::HandlerRegistry;
 
 pub fn register(reg: &mut HandlerRegistry) {
-    reg.register("System.Text.Json.JsonSerializer.ParseValue", handle_parse_value);
-    reg.register("System.Text.Json.JsonSerializer.ParseWithOptions", handle_parse_with_options);
-    reg.register("System.Text.Json.JsonSerializer.ParseBytes", handle_parse_bytes);
+    reg.register(
+        "System.Text.Json.JsonSerializer.ParseValue",
+        handle_parse_value,
+    );
+    reg.register(
+        "System.Text.Json.JsonSerializer.ParseWithOptions",
+        handle_parse_with_options,
+    );
+    reg.register(
+        "System.Text.Json.JsonSerializer.ParseBytes",
+        handle_parse_bytes,
+    );
     reg.register(
         "System.Text.Json.JsonSerializer.SerializePrimitives",
         handle_serialize_primitives,
     );
-    reg.register("System.Text.Json.JsonSerializer.SerializeFormat", handle_serialize_format);
-    reg.register("System.Text.Json.JsonSerializer.DeserializeStruct", handle_deserialize_struct);
-    reg.register("System.Text.Json.JsonSerializer.DuplicateKeys", handle_duplicate_keys);
-    reg.register("System.Text.Json.JsonSerializer.ReaderBom", handle_reader_bom);
-    reg.register("System.Text.Json.JsonValue.NumberPrecision", handle_number_precision);
-    reg.register("System.Text.Json.JsonValue.KindClassification", handle_kind_classification);
+    reg.register(
+        "System.Text.Json.JsonSerializer.SerializeFormat",
+        handle_serialize_format,
+    );
+    reg.register(
+        "System.Text.Json.JsonSerializer.DeserializeStruct",
+        handle_deserialize_struct,
+    );
+    reg.register(
+        "System.Text.Json.JsonSerializer.DuplicateKeys",
+        handle_duplicate_keys,
+    );
+    reg.register(
+        "System.Text.Json.JsonSerializer.ReaderBom",
+        handle_reader_bom,
+    );
+    reg.register(
+        "System.Text.Json.JsonValue.NumberPrecision",
+        handle_number_precision,
+    );
+    reg.register(
+        "System.Text.Json.JsonValue.KindClassification",
+        handle_kind_classification,
+    );
     reg.register("System.Text.Json.JsonValue.SafeIndex", handle_safe_index);
     reg.register(
         "System.Text.Json.JsonObject.OrderAndMutation",
         handle_object_order_and_mutation,
     );
-    reg.register("System.Text.Json.JsonWriter.WriteDocument", handle_writer_write_document);
+    reg.register(
+        "System.Text.Json.JsonWriter.WriteDocument",
+        handle_writer_write_document,
+    );
     reg.register(
         "System.Text.Json.JsonWriter.RejectNonFinite",
         handle_writer_reject_non_finite,
@@ -540,7 +570,10 @@ fn handle_writer_write_document(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         2 => {
             writer.begin_object();
             writer
-                .write_object_field("text", &"quote\"backslash\\line\ncr\rtab\tslash/日本語テスト")
+                .write_object_field(
+                    "text",
+                    &"quote\"backslash\\line\ncr\rtab\tslash/日本語テスト",
+                )
                 .map(|()| writer.end_object())
                 .map_err(|e| format!("{e}"))
         }

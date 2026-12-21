@@ -144,7 +144,10 @@ pub(crate) fn verify_changed_bool(
 ) -> Result<(), String> {
     let orig = expect_orig_outcome(resp)?;
     if orig.status != RpcStatus::Ok {
-        return Err(format!("[csharp] Ok を期待しましたが {:?} でした", orig.status));
+        return Err(format!(
+            "[csharp] Ok を期待しましたが {:?} でした",
+            orig.status
+        ));
     }
     let csharp_val = read_single_bool(&orig.payload)?;
     check_eq("csharp bool", csharp_val, expected_csharp)?;

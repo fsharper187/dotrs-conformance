@@ -23,10 +23,14 @@ pub(crate) fn check_dotrs_three_eq_ok<'a>(
     let g = check_single_ok("dotrs-glibc", &resp.glibc)?;
     let m = check_single_ok("dotrs-musl", &resp.musl)?;
     if g.payload != w.payload {
-        return Err(String::from("dotrs-glibc と dotrs-win の出力ペイロードが不一致です"));
+        return Err(String::from(
+            "dotrs-glibc と dotrs-win の出力ペイロードが不一致です",
+        ));
     }
     if m.payload != w.payload {
-        return Err(String::from("dotrs-musl と dotrs-win の出力ペイロードが不一致です"));
+        return Err(String::from(
+            "dotrs-musl と dotrs-win の出力ペイロードが不一致です",
+        ));
     }
     Ok(w)
 }

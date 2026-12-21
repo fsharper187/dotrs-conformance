@@ -1,8 +1,6 @@
 use alloc::string::String;
 use alloc::vec::Vec;
-use dotrs::System::IO::{
-    AsyncRead, AsyncWrite, Directory, File, FileType, IoErrorKind,
-};
+use dotrs::System::IO::{AsyncRead, AsyncWrite, Directory, File, FileType, IoErrorKind};
 use dotrs::System::Threading::block_on;
 use dotrs::System::UtcDateTime;
 
@@ -32,7 +30,10 @@ pub fn register(reg: &mut HandlerRegistry) {
     );
     reg.register("System.IO.File.DeleteMissing", handle_delete_missing);
     reg.register("System.IO.File.HardLink", handle_hard_link);
-    reg.register("System.IO.File.SymlinkAndReadLink", handle_symlink_and_read_link);
+    reg.register(
+        "System.IO.File.SymlinkAndReadLink",
+        handle_symlink_and_read_link,
+    );
     reg.register("System.IO.File.AsyncAllOps", handle_async_all_ops);
     reg.register(
         "System.IO.File.AsyncReadTextInvalidUtf8Error",
@@ -174,15 +175,21 @@ fn handle_metadata_timestamps_jst(reader: &mut PayloadReader<'_>) -> RpcOutcome 
             return Ok(RpcOutcome::expected_error("modified_jst() が None でした"));
         };
         if mod_jst.to_utc() != mod_utc {
-            return Ok(RpcOutcome::expected_error("modified_jst と modified が一致しません"));
+            return Ok(RpcOutcome::expected_error(
+                "modified_jst と modified が一致しません",
+            ));
         }
         if meta.created().is_some() != meta.created_jst().is_some() {
-            return Ok(RpcOutcome::expected_error("created と created_jst の有無が不一致です"));
+            return Ok(RpcOutcome::expected_error(
+                "created と created_jst の有無が不一致です",
+            ));
         }
         if let (Some(c_utc), Some(c_jst)) = (meta.created(), meta.created_jst())
             && c_jst.to_utc() != c_utc
         {
-            return Ok(RpcOutcome::expected_error("created_jst と created が一致しません"));
+            return Ok(RpcOutcome::expected_error(
+                "created_jst と created が一致しません",
+            ));
         }
         Ok(RpcOutcome::ok_with(|w| w.write_bool(true)))
     })
@@ -333,7 +340,8 @@ fn handle_symlink_and_read_link(reader: &mut PayloadReader<'_>) -> RpcOutcome {
 
         File::create_symlink(&missing_target, &broken_link)?;
         let broken_sym = File::symlink_metadata(&broken_link)?;
-        let broken_sym_ok = broken_sym.is_symlink() && File::read_link(&broken_link)? == missing_target;
+        let broken_sym_ok =
+            broken_sym.is_symlink() && File::read_link(&broken_link)? == missing_target;
         let broken_meta_not_found = File::metadata(&broken_link)
             .err()
             .is_some_and(|e| e.kind() == IoErrorKind::NotFound)
@@ -435,7 +443,8 @@ fn handle_async_streams_and_atomic(reader: &mut PayloadReader<'_>) -> RpcOutcome
         let ok = block_on(async {
             let mut fw = File::create_async(&stream_path).await?;
             let _ = fw.write_async(b"PART1_").await?;
-            fw.write_all_async(b"PART2_UTF8_\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E").await?;
+            fw.write_all_async(b"PART2_UTF8_\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E")
+                .await?;
             fw.flush_async().await?;
             drop(fw);
 
@@ -471,7 +480,9 @@ fn handle_async_streams_and_atomic(reader: &mut PayloadReader<'_>) -> RpcOutcome
         })?;
 
         if !ok {
-            return Ok(RpcOutcome::expected_error("非同期ストリーム・原子書込検証に失敗しました"));
+            return Ok(RpcOutcome::expected_error(
+                "非同期ストリーム・原子書込検証に失敗しました",
+            ));
         }
         Ok(RpcOutcome::ok_with(|w| w.write_bool(true)))
     })

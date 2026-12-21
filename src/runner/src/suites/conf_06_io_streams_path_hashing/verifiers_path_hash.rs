@@ -353,9 +353,7 @@ pub fn verify_relative_to_os_specific(resp: &FourEnvResponses) -> Result<(), Str
         ));
     }
     if g.as_deref() != Some("../../b/c.txt") || m.as_deref() != Some("../../b/c.txt") {
-        return Err(format!(
-            "Linux relative_to 不一致: glibc={g:?}, musl={m:?}"
-        ));
+        return Err(format!("Linux relative_to 不一致: glibc={g:?}, musl={m:?}"));
     }
     Ok(())
 }
@@ -392,21 +390,28 @@ pub fn verify_path_normalize_os_specific(resp: &FourEnvResponses) -> Result<(), 
     let m = decode_single_string("dotrs-musl", expect_ok("dotrs-musl", &resp.musl)?)?;
 
     if c != "C:\\a\\c" || w != "C:\\a\\c" {
-        return Err(format!(
-            "Windows normalize 不一致: csharp={c:?}, win={w:?}"
-        ));
+        return Err(format!("Windows normalize 不一致: csharp={c:?}, win={w:?}"));
     }
     if g != "C:/a/c" || m != "C:/a/c" {
-        return Err(format!(
-            "Linux normalize 不一致: glibc={g:?}, musl={m:?}"
-        ));
+        return Err(format!("Linux normalize 不一致: glibc={g:?}, musl={m:?}"));
     }
     Ok(())
 }
 
 fn read_components_tuple(
     payload: &[u8],
-) -> Result<(Vec<String>, String, String, bool, Option<String>, Option<String>, String), String> {
+) -> Result<
+    (
+        Vec<String>,
+        String,
+        String,
+        bool,
+        Option<String>,
+        Option<String>,
+        String,
+    ),
+    String,
+> {
     let mut r = PayloadReader::new(payload);
     let labels = r.read_string_array()?;
     let after_str = r.read_string()?;
@@ -440,7 +445,15 @@ pub fn verify_dotrs_components_win_mixed(resp: &FourEnvResponses) -> Result<(), 
             "components 分解不一致: win={w_labels:?}, glibc={g_labels:?}"
         ));
     }
-    if w_as != w_ap || g_as != w_as || g_as != g_ap || m_as != w_as || m_as != m_ap || !w_fused || !g_fused || !m_fused {
+    if w_as != w_ap
+        || g_as != w_as
+        || g_as != g_ap
+        || m_as != w_as
+        || m_as != m_ap
+        || !w_fused
+        || !g_fused
+        || !m_fused
+    {
         return Err(String::from(
             "components 残余パスまたは FusedIterator 判定が不一致です",
         ));
@@ -556,8 +569,17 @@ fn check_path_buf_tuple(env: &str, out: &RpcOutcome, sep: &str) -> Result<(), St
     if joined_from_buf != exp_joined || with_ext_from_buf != exp_with_ext {
         return Err(format!("[{env}] join/with_extension 不一致"));
     }
-    if as_path_results != ["dir/file.txt", "dir/owned.txt", "dir/slice.txt", "dir/buf.txt"] {
-        return Err(format!("[{env}] AsPath 多態結果不一致: {as_path_results:?}"));
+    if as_path_results
+        != [
+            "dir/file.txt",
+            "dir/owned.txt",
+            "dir/slice.txt",
+            "dir/buf.txt",
+        ]
+    {
+        return Err(format!(
+            "[{env}] AsPath 多態結果不一致: {as_path_results:?}"
+        ));
     }
     Ok(())
 }
@@ -589,7 +611,9 @@ fn read_crc32_tuple(
     let reset_u32 = r.read_u32()?;
     let def_empty = r.read_u32()?;
     r.ensure_exhausted()?;
-    Ok((o_u32, o_le, o_be, s_u32, s_le, s_be, chained, reset_u32, def_empty))
+    Ok((
+        o_u32, o_le, o_be, s_u32, s_le, s_be, chained, reset_u32, def_empty,
+    ))
 }
 
 fn verify_crc32_common(resp: &FourEnvResponses, expected: Option<u32>) -> Result<(), String> {
@@ -647,7 +671,9 @@ fn read_xxhash64_tuple(
     let exp_alt = r.read_u64()?;
     let def_zero = r.read_u64()?;
     r.ensure_exhausted()?;
-    Ok((o_zero, o_seed, cur, c_le, c_be, s_seed, r_same, r_alt, exp_alt, def_zero))
+    Ok((
+        o_zero, o_seed, cur, c_le, c_be, s_seed, r_same, r_alt, exp_alt, def_zero,
+    ))
 }
 
 fn verify_xxhash64_common(
@@ -695,7 +721,11 @@ fn verify_xxhash64_common(
 }
 
 pub fn verify_xxhash64_empty_seeded(resp: &FourEnvResponses) -> Result<(), String> {
-    verify_xxhash64_common(resp, Some(0xEF46_DB37_51D8_E999), Some(0xAC75_FDA2_929B_17EF))
+    verify_xxhash64_common(
+        resp,
+        Some(0xEF46_DB37_51D8_E999),
+        Some(0xAC75_FDA2_929B_17EF),
+    )
 }
 
 pub fn verify_xxhash64_abc(resp: &FourEnvResponses) -> Result<(), String> {

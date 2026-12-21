@@ -121,7 +121,8 @@ fn handle_channel_unbounded_mpmc(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         producer_tasks.push(Task::run(move || {
             block_on(async move {
                 for seq in 0..items_per {
-                    let val = i32::try_from(pid.saturating_mul(1000).saturating_add(seq)).unwrap_or(0);
+                    let val =
+                        i32::try_from(pid.saturating_mul(1000).saturating_add(seq)).unwrap_or(0);
                     let _ = tx_c.send_async(val).await;
                 }
             });
@@ -331,7 +332,9 @@ fn handle_channel_cancel_and_closed_errors(reader: &mut PayloadReader<'_>) -> Rp
             let fut: CancellableSendFuture<'_, i32> = tx.send_with_token_async(2, &tok);
             match block_on(fut) {
                 Ok(()) => RpcOutcome::ok_with(|w| w.write_bool(true)),
-                Err(ChannelSendError::Canceled(2)) => RpcOutcome::expected_error("ChannelSendCanceled"),
+                Err(ChannelSendError::Canceled(2)) => {
+                    RpcOutcome::expected_error("ChannelSendCanceled")
+                }
                 Err(_) => RpcOutcome::expected_error("UnexpectedSendError"),
             }
         }
@@ -343,7 +346,9 @@ fn handle_channel_cancel_and_closed_errors(reader: &mut PayloadReader<'_>) -> Rp
             cts.cancel_after_ms(10);
             match block_on(tx.send_with_token_async(2, &token)) {
                 Ok(()) => RpcOutcome::ok_with(|w| w.write_bool(true)),
-                Err(ChannelSendError::Canceled(2)) => RpcOutcome::expected_error("ChannelSendCanceled"),
+                Err(ChannelSendError::Canceled(2)) => {
+                    RpcOutcome::expected_error("ChannelSendCanceled")
+                }
                 Err(_) => RpcOutcome::expected_error("UnexpectedSendError"),
             }
         }
@@ -355,7 +360,9 @@ fn handle_channel_cancel_and_closed_errors(reader: &mut PayloadReader<'_>) -> Rp
             let fut: CancellableRecvFuture<'_, i32> = rx.recv_with_token_async(&tok);
             match block_on(fut) {
                 Ok(_) => RpcOutcome::ok_with(|w| w.write_bool(true)),
-                Err(ChannelRecvError::Canceled) => RpcOutcome::expected_error("ChannelRecvCanceled"),
+                Err(ChannelRecvError::Canceled) => {
+                    RpcOutcome::expected_error("ChannelRecvCanceled")
+                }
                 Err(_) => RpcOutcome::expected_error("UnexpectedRecvError"),
             }
         }
@@ -366,7 +373,9 @@ fn handle_channel_cancel_and_closed_errors(reader: &mut PayloadReader<'_>) -> Rp
             cts.cancel();
             match block_on(rx.recv_with_token_async(&cts.token())) {
                 Ok(_) => RpcOutcome::ok_with(|w| w.write_bool(true)),
-                Err(ChannelRecvError::Canceled) => RpcOutcome::expected_error("ChannelRecvCanceled"),
+                Err(ChannelRecvError::Canceled) => {
+                    RpcOutcome::expected_error("ChannelRecvCanceled")
+                }
                 Err(_) => RpcOutcome::expected_error("UnexpectedRecvError"),
             }
         }
@@ -377,7 +386,9 @@ fn handle_channel_cancel_and_closed_errors(reader: &mut PayloadReader<'_>) -> Rp
             cts.cancel_after_ms(10);
             match block_on(rx.recv_with_token_async(&token)) {
                 Ok(_) => RpcOutcome::ok_with(|w| w.write_bool(true)),
-                Err(ChannelRecvError::Canceled) => RpcOutcome::expected_error("ChannelRecvCanceled"),
+                Err(ChannelRecvError::Canceled) => {
+                    RpcOutcome::expected_error("ChannelRecvCanceled")
+                }
                 Err(_) => RpcOutcome::expected_error("UnexpectedRecvError"),
             }
         }

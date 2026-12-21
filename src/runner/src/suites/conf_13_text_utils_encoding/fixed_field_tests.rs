@@ -23,7 +23,13 @@ pub(crate) fn register(reg: &mut SuiteRegistry) {
             w.write_u8(0);
             w.write_bytes(b"\xEF\xBB\xBFABC");
         },
-        |r| check_eq("valid_truncate_len", read_single_u32(verify_dotrs_three_ok(r)?)?, 0),
+        |r| {
+            check_eq(
+                "valid_truncate_len",
+                read_single_u32(verify_dotrs_three_ok(r)?)?,
+                0,
+            )
+        },
     );
 
     reg.add_with_verifier(
@@ -41,7 +47,13 @@ pub(crate) fn register(reg: &mut SuiteRegistry) {
             w.write_u8(0);
             w.write_bytes(b"A\x00\x3D\xD8\x00\xDE");
         },
-        |r| check_eq("valid_truncate_len", read_single_u32(verify_dotrs_three_ok(r)?)?, 2),
+        |r| {
+            check_eq(
+                "valid_truncate_len",
+                read_single_u32(verify_dotrs_three_ok(r)?)?,
+                2,
+            )
+        },
     );
 
     reg.add_with_verifier(
@@ -83,7 +95,13 @@ pub(crate) fn register(reg: &mut SuiteRegistry) {
             w.write_u8(0);
             w.write_bytes(b"\x0E\x40\x40\x0F");
         },
-        |r| check_eq("truncated empty", read_single_bytes(verify_dotrs_three_ok(r)?)?, b"".as_slice()),
+        |r| {
+            check_eq(
+                "truncated empty",
+                read_single_bytes(verify_dotrs_three_ok(r)?)?,
+                b"".as_slice(),
+            )
+        },
     );
 
     reg.add_with_verifier(
@@ -245,7 +263,13 @@ pub(crate) fn register(reg: &mut SuiteRegistry) {
             w.write_u8(b'_');
             w.write_bytes("Hi".as_bytes());
         },
-        |r| check_eq("bytes", read_single_bytes(verify_dotrs_three_ok(r)?)?, b"___Hi".as_slice()),
+        |r| {
+            check_eq(
+                "bytes",
+                read_single_bytes(verify_dotrs_three_ok(r)?)?,
+                b"___Hi".as_slice(),
+            )
+        },
     );
 
     // 厳密モード設定エラー群
@@ -343,6 +367,12 @@ pub(crate) fn register(reg: &mut SuiteRegistry) {
             w.write_u8(0);
             w.write_bytes("Aあ".as_bytes());
         },
-        |r| check_eq("bytes", read_single_bytes(verify_dotrs_three_ok(r)?)?, b"A?   ".as_slice()),
+        |r| {
+            check_eq(
+                "bytes",
+                read_single_bytes(verify_dotrs_three_ok(r)?)?,
+                b"A?   ".as_slice(),
+            )
+        },
     );
 }

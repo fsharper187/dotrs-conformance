@@ -148,8 +148,12 @@ pub fn register(reg: &mut SuiteRegistry) {
     let ver_details: &[(&str, &str, fn(&FourEnvResponses) -> Result<(), String>)] = &[
         ("ok", "1.2.3", |r| verify_ver_detail(r, true, "1.2.3")),
         ("empty", "  ", |r| verify_ver_detail(r, false, "Empty")),
-        ("bad_count", "1.2.3.4.5", |r| verify_ver_detail(r, false, "InvalidComponentCount")),
-        ("bad_num", "1.+2", |r| verify_ver_detail(r, false, "InvalidNumber")),
+        ("bad_count", "1.2.3.4.5", |r| {
+            verify_ver_detail(r, false, "InvalidComponentCount")
+        }),
+        ("bad_num", "1.+2", |r| {
+            verify_ver_detail(r, false, "InvalidNumber")
+        }),
     ];
     for &(name, input, verifier) in ver_details {
         reg.add_with_verifier(
@@ -166,10 +170,18 @@ pub fn register(reg: &mut SuiteRegistry) {
     // SemVer::Parse (DotrsOnly)
     let semver_ok_cases: &[(&str, &str, fn(&FourEnvResponses) -> Result<(), String>)] = &[
         ("basic_1_0_0", "1.0.0", verify_semver_1_0_0),
-        ("full_trimmed", " 2.3.4-alpha.1+build.001 ", verify_semver_full),
+        (
+            "full_trimmed",
+            " 2.3.4-alpha.1+build.001 ",
+            verify_semver_full,
+        ),
         ("alnum_leading_zero_allowed", "1.0.0-01a", verify_semver_01a),
         ("single_zero_pre_allowed", "1.0.0-0", verify_semver_pre_zero),
-        ("u64_max_major", "18446744073709551615.0.0", verify_semver_u64_max),
+        (
+            "u64_max_major",
+            "18446744073709551615.0.0",
+            verify_semver_u64_max,
+        ),
     ];
     for &(name, input, verifier) in semver_ok_cases {
         reg.add_with_verifier(
@@ -185,19 +197,45 @@ pub fn register(reg: &mut SuiteRegistry) {
 
     let semver_err_cases: &[(&str, &str, fn(&FourEnvResponses) -> Result<(), String>)] = &[
         ("empty", "", |r| ensure_dotrs_three_error(r, Some("Empty"))),
-        ("two_parts", "1.0", |r| ensure_dotrs_three_error(r, Some("InvalidComponentCount"))),
-        ("four_parts", "1.0.0.0", |r| ensure_dotrs_three_error(r, Some("InvalidComponentCount"))),
-        ("leading_zero_major", "01.0.0", |r| ensure_dotrs_three_error(r, Some("InvalidNumber"))),
-        ("leading_zero_minor", "1.02.0", |r| ensure_dotrs_three_error(r, Some("InvalidNumber"))),
-        ("missing_core", "+build", |r| ensure_dotrs_three_error(r, Some("InvalidNumber"))),
-        ("u64_overflow", "18446744073709551616.0.0", |r| ensure_dotrs_three_error(r, Some("InvalidNumber"))),
-        ("empty_pre", "1.0.0-", |r| ensure_dotrs_three_error(r, Some("InvalidPreRelease"))),
-        ("leading_zero_pre_01", "1.0.0-01", |r| ensure_dotrs_three_error(r, Some("InvalidPreRelease"))),
-        ("leading_zero_pre_dot_01", "1.0.0-alpha.01", |r| ensure_dotrs_three_error(r, Some("InvalidPreRelease"))),
-        ("invalid_char_pre", "1.0.0-alpha_1", |r| ensure_dotrs_three_error(r, Some("InvalidPreRelease"))),
-        ("empty_build", "1.0.0+", |r| ensure_dotrs_three_error(r, Some("InvalidBuildMetadata"))),
-        ("empty_build_seg", "1.0.0+build..1", |r| ensure_dotrs_three_error(r, Some("InvalidBuildMetadata"))),
-        ("invalid_char_build", "1.0.0+build_1", |r| ensure_dotrs_three_error(r, Some("InvalidBuildMetadata"))),
+        ("two_parts", "1.0", |r| {
+            ensure_dotrs_three_error(r, Some("InvalidComponentCount"))
+        }),
+        ("four_parts", "1.0.0.0", |r| {
+            ensure_dotrs_three_error(r, Some("InvalidComponentCount"))
+        }),
+        ("leading_zero_major", "01.0.0", |r| {
+            ensure_dotrs_three_error(r, Some("InvalidNumber"))
+        }),
+        ("leading_zero_minor", "1.02.0", |r| {
+            ensure_dotrs_three_error(r, Some("InvalidNumber"))
+        }),
+        ("missing_core", "+build", |r| {
+            ensure_dotrs_three_error(r, Some("InvalidNumber"))
+        }),
+        ("u64_overflow", "18446744073709551616.0.0", |r| {
+            ensure_dotrs_three_error(r, Some("InvalidNumber"))
+        }),
+        ("empty_pre", "1.0.0-", |r| {
+            ensure_dotrs_three_error(r, Some("InvalidPreRelease"))
+        }),
+        ("leading_zero_pre_01", "1.0.0-01", |r| {
+            ensure_dotrs_three_error(r, Some("InvalidPreRelease"))
+        }),
+        ("leading_zero_pre_dot_01", "1.0.0-alpha.01", |r| {
+            ensure_dotrs_three_error(r, Some("InvalidPreRelease"))
+        }),
+        ("invalid_char_pre", "1.0.0-alpha_1", |r| {
+            ensure_dotrs_three_error(r, Some("InvalidPreRelease"))
+        }),
+        ("empty_build", "1.0.0+", |r| {
+            ensure_dotrs_three_error(r, Some("InvalidBuildMetadata"))
+        }),
+        ("empty_build_seg", "1.0.0+build..1", |r| {
+            ensure_dotrs_three_error(r, Some("InvalidBuildMetadata"))
+        }),
+        ("invalid_char_build", "1.0.0+build_1", |r| {
+            ensure_dotrs_three_error(r, Some("InvalidBuildMetadata"))
+        }),
     ];
     for &(name, input, verifier) in semver_err_cases {
         reg.add_with_verifier(
@@ -263,19 +301,30 @@ pub fn register(reg: &mut SuiteRegistry) {
     );
 
     // SemVer::Compare
-    let semver_cmp_cases: &[(&str, &str, &str, fn(&FourEnvResponses) -> Result<(), String>)] = &[
-        ("ignore_build_metadata_eq", "1.2.3+build.1", "1.2.3+build.2", |r| {
-            verify_semver_cmp(r, true, 0, false, true, true)
-        }),
+    let semver_cmp_cases: &[(
+        &str,
+        &str,
+        &str,
+        fn(&FourEnvResponses) -> Result<(), String>,
+    )] = &[
+        (
+            "ignore_build_metadata_eq",
+            "1.2.3+build.1",
+            "1.2.3+build.2",
+            |r| verify_semver_cmp(r, true, 0, false, true, true),
+        ),
         ("exact_eq_same_build", "1.2.3+a", "1.2.3+a", |r| {
             verify_semver_cmp(r, true, 0, true, true, true)
         }),
         ("numeric_lt_alpha_pre", "1.0.0-1", "1.0.0-alpha", |r| {
             verify_semver_cmp(r, false, -1, false, false, true)
         }),
-        ("numeric_pre_2_lt_11", "1.0.0-beta.2", "1.0.0-beta.11", |r| {
-            verify_semver_cmp(r, false, -1, false, false, true)
-        }),
+        (
+            "numeric_pre_2_lt_11",
+            "1.0.0-beta.2",
+            "1.0.0-beta.11",
+            |r| verify_semver_cmp(r, false, -1, false, false, true),
+        ),
         ("compat_major_1_minor_upgrade", "1.5.0", "1.2.0", |r| {
             verify_semver_cmp(r, false, 1, false, true, false)
         }),
@@ -341,8 +390,15 @@ fn verify_version_u32_above_i32(resp: &FourEnvResponses) -> Result<(), String> {
     let rev = r.read_option(|rd| rd.read_u32())?;
     let formatted = r.read_str()?;
     r.ensure_exhausted()?;
-    if maj != 2_147_483_648 || min != 0 || bld.is_some() || rev.is_some() || formatted != "2147483648.0" {
-        return Err(format!("dotrs Version u32 パース結果が不正です: {formatted}"));
+    if maj != 2_147_483_648
+        || min != 0
+        || bld.is_some()
+        || rev.is_some()
+        || formatted != "2147483648.0"
+    {
+        return Err(format!(
+            "dotrs Version u32 パース結果が不正です: {formatted}"
+        ));
     }
     Ok(())
 }
@@ -360,7 +416,9 @@ fn verify_raw_parts_two(resp: &FourEnvResponses) -> Result<(), String> {
     );
     ro.ensure_exhausted()?;
     if (omaj, omin, obld, orev, ofmt) != (1, 2, -1, -1, "1.2") {
-        return Err(format!("[csharp] Version RawParts 不一致: ({omaj},{omin},{obld},{orev}) {ofmt}"));
+        return Err(format!(
+            "[csharp] Version RawParts 不一致: ({omaj},{omin},{obld},{orev}) {ofmt}"
+        ));
     }
 
     let payload = ensure_dotrs_three_ok(resp)?;
@@ -374,7 +432,9 @@ fn verify_raw_parts_two(resp: &FourEnvResponses) -> Result<(), String> {
     );
     r.ensure_exhausted()?;
     if (maj, min, bld, rev, fmt) != (1, 2, None, None, "1.2") {
-        return Err(format!("[dotrs] Version RawParts 不一致: ({maj},{min},{bld:?},{rev:?}) {fmt}"));
+        return Err(format!(
+            "[dotrs] Version RawParts 不一致: ({maj},{min},{bld:?},{rev:?}) {fmt}"
+        ));
     }
     Ok(())
 }
@@ -392,7 +452,9 @@ fn verify_raw_parts_three(resp: &FourEnvResponses) -> Result<(), String> {
     );
     ro.ensure_exhausted()?;
     if (omaj, omin, obld, orev, ofmt) != (1, 2, 3, -1, "1.2.3") {
-        return Err(format!("[csharp] Version RawParts 不一致: ({omaj},{omin},{obld},{orev}) {ofmt}"));
+        return Err(format!(
+            "[csharp] Version RawParts 不一致: ({omaj},{omin},{obld},{orev}) {ofmt}"
+        ));
     }
 
     let payload = ensure_dotrs_three_ok(resp)?;
@@ -406,12 +468,18 @@ fn verify_raw_parts_three(resp: &FourEnvResponses) -> Result<(), String> {
     );
     r.ensure_exhausted()?;
     if (maj, min, bld, rev, fmt) != (1, 2, Some(3), None, "1.2.3") {
-        return Err(format!("[dotrs] Version RawParts 不一致: ({maj},{min},{bld:?},{rev:?}) {fmt}"));
+        return Err(format!(
+            "[dotrs] Version RawParts 不一致: ({maj},{min},{bld:?},{rev:?}) {fmt}"
+        ));
     }
     Ok(())
 }
 
-fn verify_ver_detail(resp: &FourEnvResponses, expect_ok: bool, exp_str: &str) -> Result<(), String> {
+fn verify_ver_detail(
+    resp: &FourEnvResponses,
+    expect_ok: bool,
+    exp_str: &str,
+) -> Result<(), String> {
     let payload = ensure_dotrs_three_ok(resp)?;
     let mut r = PayloadReader::new(payload);
     let is_ok = r.read_bool()?;

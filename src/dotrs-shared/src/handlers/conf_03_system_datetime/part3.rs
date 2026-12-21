@@ -2,7 +2,9 @@ use alloc::format;
 use core::cmp::Ordering;
 use dotrs::System::{DateOnly, DayOfWeek, TimeOnly, TimeSpan};
 
-use super::helpers::{finish, read_i32, read_i64, read_string, read_u16, read_u32, read_u64, read_u8};
+use super::helpers::{
+    finish, read_i32, read_i64, read_string, read_u8, read_u16, read_u32, read_u64,
+};
 use crate::protocol::{PayloadReader, RpcOutcome};
 use crate::server::HandlerRegistry;
 
@@ -11,13 +13,22 @@ pub fn register(reg: &mut HandlerRegistry) {
     reg.register("System.DateOnly.DaysInMonth", handle_date_days_in_month);
     reg.register("System.DateOnly.Add", handle_date_add);
     reg.register("System.DateOnly.DaysSince", handle_date_days_since);
-    reg.register("System.DateOnly.EpochAndDefault", handle_date_epoch_and_default);
+    reg.register(
+        "System.DateOnly.EpochAndDefault",
+        handle_date_epoch_and_default,
+    );
     reg.register("System.DateOnly.TryParse", handle_date_try_parse);
     reg.register("System.DateOnly.AndTime", handle_date_and_time);
 
     reg.register("System.TimeOnly.FromHmsAndInspect", handle_time_from_hms);
-    reg.register("System.TimeOnly.AddWrappingAndElapsed", handle_time_add_and_elapsed);
-    reg.register("System.TimeOnly.Iso8601AndParse", handle_time_iso8601_and_parse);
+    reg.register(
+        "System.TimeOnly.AddWrappingAndElapsed",
+        handle_time_add_and_elapsed,
+    );
+    reg.register(
+        "System.TimeOnly.Iso8601AndParse",
+        handle_time_iso8601_and_parse,
+    );
     reg.register("System.TimeOnly.DotrsExtras", handle_time_dotrs_extras);
 
     reg.register("System.DayOfWeek.Inspect", handle_day_of_week_inspect);
@@ -43,7 +54,8 @@ fn handle_date_from_ymd(reader: &mut PayloadReader<'_>) -> RpcOutcome {
     let Some(d) = DateOnly::from_ymd(year, month, day) else {
         return RpcOutcome::expected_error("無効な DateOnly です");
     };
-    if d.to_ymd() != (year, month, day) || d.year() != year || d.month() != month || d.day() != day {
+    if d.to_ymd() != (year, month, day) || d.year() != year || d.month() != month || d.day() != day
+    {
         return RpcOutcome::fatal("DateOnly 要素アクセサが一致しません");
     }
 
@@ -160,7 +172,10 @@ fn handle_date_days_since(reader: &mut PayloadReader<'_>) -> RpcOutcome {
         return o;
     }
 
-    let (Some(a), Some(b)) = (DateOnly::from_ymd(y1, m1, d1), DateOnly::from_ymd(y2, m2, d2)) else {
+    let (Some(a), Some(b)) = (
+        DateOnly::from_ymd(y1, m1, d1),
+        DateOnly::from_ymd(y2, m2, d2),
+    ) else {
         return RpcOutcome::expected_error("無効な DateOnly です");
     };
     RpcOutcome::ok_with(|w| w.write_i64(a.days_since(b)))

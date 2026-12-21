@@ -12,7 +12,10 @@ use crate::engine::{CompareMode, SuiteRegistry};
 pub fn register(reg: &mut SuiteRegistry) {
     // Uri::ParseComponents (Exact)
     for (name, input) in [
-        ("https_full_uppercase", "HTTPS://Example.COM:8443/api/v1/items?page=2#top"),
+        (
+            "https_full_uppercase",
+            "HTTPS://Example.COM:8443/api/v1/items?page=2#top",
+        ),
         ("empty_path_root_slash", "https://example.com"),
         ("ipv6_loopback_port", "http://[::1]:8080/health"),
         ("userinfo_present", "https://alice:secret@example.com/repo"),
@@ -131,12 +134,24 @@ pub fn register(reg: &mut SuiteRegistry) {
     // Uri::ParseErrorVariant (DotrsOnly)
     let uri_err_variants: &[(&str, &str, fn(&FourEnvResponses) -> Result<(), String>)] = &[
         ("empty", "", |r| ensure_dotrs_three_error(r, Some("Empty"))),
-        ("missing_scheme", "/relative/path", |r| ensure_dotrs_three_error(r, Some("MissingScheme"))),
-        ("invalid_scheme", "1http://example.com", |r| ensure_dotrs_three_error(r, Some("InvalidScheme"))),
-        ("empty_host", "http:///path", |r| ensure_dotrs_three_error(r, Some("EmptyHost"))),
-        ("invalid_host", "http://::1/path", |r| ensure_dotrs_three_error(r, Some("InvalidHost"))),
-        ("invalid_port", "http://example.com:70000/", |r| ensure_dotrs_three_error(r, Some("InvalidPort"))),
-        ("invalid_char", "http://example.com/a b", |r| ensure_dotrs_three_error(r, Some("InvalidCharacter"))),
+        ("missing_scheme", "/relative/path", |r| {
+            ensure_dotrs_three_error(r, Some("MissingScheme"))
+        }),
+        ("invalid_scheme", "1http://example.com", |r| {
+            ensure_dotrs_three_error(r, Some("InvalidScheme"))
+        }),
+        ("empty_host", "http:///path", |r| {
+            ensure_dotrs_three_error(r, Some("EmptyHost"))
+        }),
+        ("invalid_host", "http://::1/path", |r| {
+            ensure_dotrs_three_error(r, Some("InvalidHost"))
+        }),
+        ("invalid_port", "http://example.com:70000/", |r| {
+            ensure_dotrs_three_error(r, Some("InvalidPort"))
+        }),
+        ("invalid_char", "http://example.com/a b", |r| {
+            ensure_dotrs_three_error(r, Some("InvalidCharacter"))
+        }),
     ];
     for &(name, input, verifier) in uri_err_variants {
         reg.add_with_verifier(
@@ -202,7 +217,10 @@ pub fn register(reg: &mut SuiteRegistry) {
     // Uri::EncodeComponent & DecodeComponent
     for (name, raw) in [
         ("empty", ""),
-        ("unreserved", "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"),
+        (
+            "unreserved",
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~",
+        ),
         ("multibyte_and_reserved", "日本語 & Rust=100%"),
         ("emoji_space", "hello world🚀"),
     ] {
@@ -217,7 +235,10 @@ pub fn register(reg: &mut SuiteRegistry) {
     }
     for (name, enc) in [
         ("empty", ""),
-        ("multibyte_and_reserved", "%E6%97%A5%E6%9C%AC%E8%AA%9E%20%26%20Rust%3D100%25"),
+        (
+            "multibyte_and_reserved",
+            "%E6%97%A5%E6%9C%AC%E8%AA%9E%20%26%20Rust%3D100%25",
+        ),
         ("plus_kept_literal", "a+b"),
     ] {
         reg.add(
@@ -457,8 +478,13 @@ fn verify_resolve_empty_ref(resp: &FourEnvResponses) -> Result<(), String> {
     let q = r.read_option(|rd| rd.read_string())?;
     let f = r.read_option(|rd| rd.read_string())?;
     r.ensure_exhausted()?;
-    if as_str != "https://example.com:8443/api/v1/items?page=2" || q.as_deref() != Some("page=2") || f.is_some() {
-        return Err(format!("[dotrs] 空参照解決結果が不正です: as_str={as_str}, frag={f:?}"));
+    if as_str != "https://example.com:8443/api/v1/items?page=2"
+        || q.as_deref() != Some("page=2")
+        || f.is_some()
+    {
+        return Err(format!(
+            "[dotrs] 空参照解決結果が不正です: as_str={as_str}, frag={f:?}"
+        ));
     }
     Ok(())
 }
@@ -474,7 +500,9 @@ fn verify_fp_win_drive(resp: &FourEnvResponses) -> Result<(), String> {
     let o_out = expect_ok_env("csharp", orig)?;
     let w_out = expect_ok_env("dotrs-win", &resp.win)?;
     if o_out.payload != w_out.payload {
-        return Err(String::from("[dotrs-win] csharp と Windows ドライブパス往復が一致しません"));
+        return Err(String::from(
+            "[dotrs-win] csharp と Windows ドライブパス往復が一致しません",
+        ));
     }
     let _ = expect_err_env("dotrs-glibc", &resp.glibc)?;
     let _ = expect_err_env("dotrs-musl", &resp.musl)?;
@@ -486,7 +514,9 @@ fn verify_fp_win_unc(resp: &FourEnvResponses) -> Result<(), String> {
     let o_out = expect_ok_env("csharp", orig)?;
     let w_out = expect_ok_env("dotrs-win", &resp.win)?;
     if o_out.payload != w_out.payload {
-        return Err(String::from("[dotrs-win] csharp と Windows UNC パス往復が一致しません"));
+        return Err(String::from(
+            "[dotrs-win] csharp と Windows UNC パス往復が一致しません",
+        ));
     }
     let _ = expect_err_env("dotrs-glibc", &resp.glibc)?;
     let _ = expect_err_env("dotrs-musl", &resp.musl)?;
@@ -500,7 +530,9 @@ fn verify_fp_linux_posix(resp: &FourEnvResponses) -> Result<(), String> {
     let g_out = expect_ok_env("dotrs-glibc", &resp.glibc)?;
     let m_out = expect_ok_env("dotrs-musl", &resp.musl)?;
     if g_out.payload != m_out.payload {
-        return Err(String::from("[dotrs-musl] dotrs-glibc と POSIX パス往復が一致しません"));
+        return Err(String::from(
+            "[dotrs-musl] dotrs-glibc と POSIX パス往復が一致しません",
+        ));
     }
     let mut r = PayloadReader::new(&g_out.payload);
     let uri_str = r.read_str()?;
@@ -509,7 +541,9 @@ fn verify_fp_linux_posix(resp: &FourEnvResponses) -> Result<(), String> {
     if uri_str != "file:///tmp/dotrs_test/%E3%82%B5%E3%83%B3%E3%83%97%E3%83%AB%20file.txt"
         || restored != "/tmp/dotrs_test/サンプル file.txt"
     {
-        return Err(format!("Linux POSIX パス往復不一致: uri={uri_str}, restored={restored}"));
+        return Err(format!(
+            "Linux POSIX パス往復不一致: uri={uri_str}, restored={restored}"
+        ));
     }
     Ok(())
 }
@@ -519,7 +553,9 @@ fn verify_to_fp_unc(resp: &FourEnvResponses) -> Result<(), String> {
     let o_out = expect_ok_env("csharp", orig)?;
     let w_out = expect_ok_env("dotrs-win", &resp.win)?;
     if o_out.payload != w_out.payload {
-        return Err(String::from("[dotrs-win] UNC 変換結果が csharp と一致しません"));
+        return Err(String::from(
+            "[dotrs-win] UNC 変換結果が csharp と一致しません",
+        ));
     }
     let _ = expect_err_env("dotrs-glibc", &resp.glibc)?;
     let _ = expect_err_env("dotrs-musl", &resp.musl)?;
@@ -536,7 +572,9 @@ fn verify_to_fp_localhost_posix(resp: &FourEnvResponses) -> Result<(), String> {
     let g_out = expect_ok_env("dotrs-glibc", &resp.glibc)?;
     let m_out = expect_ok_env("dotrs-musl", &resp.musl)?;
     if g_out.payload != m_out.payload {
-        return Err(String::from("[dotrs-musl] dotrs-glibc と localhost パス変換が一致しません"));
+        return Err(String::from(
+            "[dotrs-musl] dotrs-glibc と localhost パス変換が一致しません",
+        ));
     }
     let mut r = PayloadReader::new(&g_out.payload);
     let path = r.read_str()?;

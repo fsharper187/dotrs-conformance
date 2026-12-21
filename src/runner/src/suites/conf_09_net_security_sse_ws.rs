@@ -28,13 +28,19 @@ pub(super) fn expect_ok_outcome<'a>(
         Ok(out) if out.status == RpcStatus::Ok => Ok(out),
         Ok(out) => {
             let detail = String::from_utf8_lossy(&out.payload);
-            Err(format!("[{env}] Ok を期待しましたが {:?}: {detail}", out.status))
+            Err(format!(
+                "[{env}] Ok を期待しましたが {:?}: {detail}",
+                out.status
+            ))
         }
         Err(e) => Err(format!("[{env}] 通信エラー: {e}")),
     }
 }
 
-pub(super) fn expect_err_outcome(env: &str, res: &Result<RpcOutcome, String>) -> Result<(), String> {
+pub(super) fn expect_err_outcome(
+    env: &str,
+    res: &Result<RpcOutcome, String>,
+) -> Result<(), String> {
     match res {
         Ok(out) if out.status == RpcStatus::ExpectedError => Ok(()),
         Ok(out) => Err(format!(
@@ -50,10 +56,14 @@ pub(super) fn ensure_dotrs_outcomes_match(resp: &FourEnvResponses) -> Result<&Rp
     let g = expect_ok_outcome("dotrs-glibc", &resp.glibc)?;
     let m = expect_ok_outcome("dotrs-musl", &resp.musl)?;
     if g.payload != w.payload {
-        return Err(String::from("[dotrs-glibc] dotrs-win と応答ペイロードが不一致です"));
+        return Err(String::from(
+            "[dotrs-glibc] dotrs-win と応答ペイロードが不一致です",
+        ));
     }
     if m.payload != w.payload {
-        return Err(String::from("[dotrs-musl] dotrs-win と応答ペイロードが不一致です"));
+        return Err(String::from(
+            "[dotrs-musl] dotrs-win と応答ペイロードが不一致です",
+        ));
     }
     Ok(w)
 }
@@ -61,7 +71,9 @@ pub(super) fn ensure_dotrs_outcomes_match(resp: &FourEnvResponses) -> Result<&Rp
 pub(super) fn verify_single_bool_true(resp: &FourEnvResponses) -> Result<(), String> {
     let w = ensure_dotrs_outcomes_match(resp)?;
     let mut r = PayloadReader::new(&w.payload);
-    let val = r.read_bool().map_err(|e| format!("bool デコード失敗: {e}"))?;
+    let val = r
+        .read_bool()
+        .map_err(|e| format!("bool デコード失敗: {e}"))?;
     r.ensure_exhausted()
         .map_err(|e| format!("余剰バイト: {e}"))?;
     if !val {

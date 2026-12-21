@@ -159,9 +159,7 @@ fn handle_buf_reader_seek_negative_error(reader: &mut PayloadReader<'_>) -> RpcO
     }
 }
 
-fn handle_buf_reader_read_lines_and_invalid_utf8(
-    reader: &mut PayloadReader<'_>,
-) -> RpcOutcome {
+fn handle_buf_reader_read_lines_and_invalid_utf8(reader: &mut PayloadReader<'_>) -> RpcOutcome {
     let data = match reader.read_bytes() {
         Ok(v) => v,
         Err(e) => return RpcOutcome::fatal(&e),
@@ -195,7 +193,17 @@ fn handle_buf_reader_dotrs_internals_and_async(reader: &mut PayloadReader<'_>) -
         return RpcOutcome::fatal(&e);
     }
 
-    let res: IoResult<(u32, u32, u64, u64, u64, Vec<u8>, String, Vec<String>, Vec<u8>)> = (|| {
+    let res: IoResult<(
+        u32,
+        u32,
+        u64,
+        u64,
+        u64,
+        Vec<u8>,
+        String,
+        Vec<String>,
+        Vec<u8>,
+    )> = (|| {
         let mut br = BufReader::with_capacity(buf_cap as usize, Cursor::new(data));
         let cap = u32::try_from(br.capacity()).unwrap_or(u32::MAX);
         let mut head2 = [0u8; 2];
@@ -216,7 +224,9 @@ fn handle_buf_reader_dotrs_internals_and_async(reader: &mut PayloadReader<'_>) -
         let _cap_via_lines = br_lines.get_ref().capacity();
         let _ = br_lines.get_mut().fill_buf()?;
         let mut rest_via_into_inner = Vec::new();
-        let _ = br_lines.into_inner().read_to_end(&mut rest_via_into_inner)?;
+        let _ = br_lines
+            .into_inner()
+            .read_to_end(&mut rest_via_into_inner)?;
 
         // AsyncRead バイパス読み取り (buf.len() >= capacity)
         let mut br_async = BufReader::with_capacity(4, Cursor::new(data));
@@ -346,7 +356,20 @@ fn handle_buf_writer_dotrs_internals_and_async(reader: &mut PayloadReader<'_>) -
         return RpcOutcome::fatal(&e);
     }
 
-    let res: IoResult<(u32, u32, u32, u32, u32, u32, u32, u32, u32, Vec<u8>, Vec<u8>, Vec<u8>)> = (|| {
+    let res: IoResult<(
+        u32,
+        u32,
+        u32,
+        u32,
+        u32,
+        u32,
+        u32,
+        u32,
+        u32,
+        Vec<u8>,
+        Vec<u8>,
+        Vec<u8>,
+    )> = (|| {
         let mut bw = BufWriter::with_capacity(7, Cursor::new(Vec::new()));
         let cap = u32::try_from(bw.capacity()).unwrap_or(u32::MAX);
 

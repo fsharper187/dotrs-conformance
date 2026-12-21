@@ -115,13 +115,7 @@ fn register_byteset(reg: &mut SuiteRegistry) {
             b" \t\r\n ",
             "ASCII_WHITESPACE, index_of_any_except 未検出",
         ),
-        (
-            "empty_haystack",
-            2,
-            b"",
-            b"",
-            "空 haystack で全検索未検出",
-        ),
+        ("empty_haystack", 2, b"", b"", "空 haystack で全検索未検出"),
         (
             "empty_needle",
             0,
@@ -129,13 +123,7 @@ fn register_byteset(reg: &mut SuiteRegistry) {
             b"xyz",
             "空 needle での検索と except=Some(0)",
         ),
-        (
-            "both_empty",
-            0,
-            b"",
-            b"",
-            "空 needle かつ 空 haystack",
-        ),
+        ("both_empty", 0, b"", b"", "空 needle かつ 空 haystack"),
     ];
 
     for (name, kind, needle, haystack, summary) in index_cases {
@@ -627,8 +615,8 @@ fn check_opt_vs_i32(label: &str, opt: Option<u32>, idx: i32) -> Result<(), Strin
         }
         return Ok(());
     }
-    let expected = u32::try_from(idx)
-        .map_err(|_| format!("{label}: csharp インデックス変換失敗: {idx}"))?;
+    let expected =
+        u32::try_from(idx).map_err(|_| format!("{label}: csharp インデックス変換失敗: {idx}"))?;
     if opt != Some(expected) {
         return Err(format!(
             "{label}: インデックス不一致: dotrs={opt:?}, csharp={expected}"

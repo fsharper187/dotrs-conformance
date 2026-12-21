@@ -111,7 +111,10 @@ fn handle_ed25519_dotrs_ext(reader: &mut PayloadReader<'_>) -> RpcOutcome {
                 && vk.verify(b2, &sig1).is_ok()
                 && vk.verify(b2, &t_sig).err().map(|e| e.kind())
                     == Some(CryptoErrorKind::SignatureVerificationFailed)
-                && vk.verify(b"ed25519-tampered-msg", &sig1).err().map(|e| e.kind())
+                && vk
+                    .verify(b"ed25519-tampered-msg", &sig1)
+                    .err()
+                    .map(|e| e.kind())
                     == Some(CryptoErrorKind::SignatureVerificationFailed)
                 && r_pkcs8_der.verifying_key() == vk
                 && r_pkcs8_pem.verifying_key() == vk
@@ -154,7 +157,8 @@ fn handle_ed25519_dotrs_ext(reader: &mut PayloadReader<'_>) -> RpcOutcome {
             };
             let vk = sk.verifying_key();
             let sig = sk2.sign(b"rfc8410-ed25519");
-            let ok = vk.verify(b"rfc8410-ed25519", &sig).is_ok() && *sk.to_bytes() == *sk2.to_bytes();
+            let ok =
+                vk.verify(b"rfc8410-ed25519", &sig).is_ok() && *sk.to_bytes() == *sk2.to_bytes();
             RpcOutcome::ok_with(|w| {
                 w.write_bool(ok);
                 w.write_bytes(&vk.to_bytes());

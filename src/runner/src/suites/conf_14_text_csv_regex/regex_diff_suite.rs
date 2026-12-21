@@ -7,8 +7,8 @@ use dotrs_conformance_shared::{PayloadReader, RpcOutcome, RpcStatus};
 use crate::client::FourEnvResponses;
 use crate::engine::{CompareMode, SuiteRegistry};
 
-use super::{check_dotrs_three_eq_err, check_dotrs_three_eq_ok};
 use super::regex_suite::write_search_args;
+use super::{check_dotrs_three_eq_err, check_dotrs_three_eq_ok};
 
 const NS_REGEX: &str = "System.Text.RegularExpressions";
 const OPT_NONE: u32 = 0;
@@ -205,7 +205,9 @@ fn csharp_err(resp: &FourEnvResponses) -> Result<&RpcOutcome, String> {
     }
 }
 
-fn decode_match_first_span(payload: &[u8]) -> Result<(u32, u32, String, Vec<(bool, u32, u32, String, String)>), String> {
+fn decode_match_first_span(
+    payload: &[u8],
+) -> Result<(u32, u32, String, Vec<(bool, u32, u32, String, String)>), String> {
     let mut r = PayloadReader::new(payload);
     let success = r.read_bool()?;
     if !success {
@@ -338,7 +340,9 @@ fn decode_bool(payload: &[u8]) -> Result<bool, String> {
 fn verify_unsupported_feature_diff(resp: &FourEnvResponses) -> Result<(), String> {
     let cs = csharp_ok(resp)?;
     if !decode_bool(&cs.payload)? {
-        return Err(String::from("[csharp] .NET 11 では一致 (true) を期待しました"));
+        return Err(String::from(
+            "[csharp] .NET 11 では一致 (true) を期待しました",
+        ));
     }
     check_dotrs_three_eq_err(resp, "UnsupportedFeature|")
 }
@@ -350,7 +354,9 @@ fn verify_csharp_true_dotrs_false(resp: &FourEnvResponses) -> Result<(), String>
     }
     let rs = check_dotrs_three_eq_ok(resp)?;
     if decode_bool(&rs.payload)? {
-        return Err(String::from("[dotrs] ASCII 限定仕様のため false を期待しました"));
+        return Err(String::from(
+            "[dotrs] ASCII 限定仕様のため false を期待しました",
+        ));
     }
     Ok(())
 }
@@ -365,7 +371,9 @@ fn verify_redos_timeout_vs_linear(resp: &FourEnvResponses) -> Result<(), String>
     }
     let rs = check_dotrs_three_eq_ok(resp)?;
     if decode_bool(&rs.payload)? {
-        return Err(String::from("[dotrs] ReDoS パターン不一致 (false) を期待しました"));
+        return Err(String::from(
+            "[dotrs] ReDoS パターン不一致 (false) を期待しました",
+        ));
     }
     Ok(())
 }

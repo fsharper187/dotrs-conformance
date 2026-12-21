@@ -14,16 +14,34 @@ use crate::server::HandlerRegistry;
 
 /// `System.Net` 名前空間の適合テストハンドラ群を登録します。
 pub fn register(reg: &mut HandlerRegistry) {
-    reg.register("System.Net.Dns.GetHostAddresses", handle_dns_get_host_addresses);
+    reg.register(
+        "System.Net.Dns.GetHostAddresses",
+        handle_dns_get_host_addresses,
+    );
     reg.register("System.Net.Dns.LookupHost", handle_dns_lookup_host);
-    reg.register("System.Net.IPNetwork.ParseAndInspect", handle_ipnetwork_parse_and_inspect);
+    reg.register(
+        "System.Net.IPNetwork.ParseAndInspect",
+        handle_ipnetwork_parse_and_inspect,
+    );
     reg.register("System.Net.IPNetwork.Create", handle_ipnetwork_create);
     reg.register("System.Net.IPNetwork.Contains", handle_ipnetwork_contains);
     reg.register("System.Net.IPNetwork.Extended", handle_ipnetwork_extended);
-    reg.register("System.Net.IpAddresses.ParseIpAndInspect", handle_parse_ip_and_inspect);
-    reg.register("System.Net.IpAddresses.ParseSocketAddr", handle_parse_socket_addr);
-    reg.register("System.Net.IpAddresses.MutatorsAndV6", handle_ip_mutators_and_v6);
-    reg.register("System.Net.ToSocketAddrs.InspectTargets", handle_to_socket_addrs_inspect);
+    reg.register(
+        "System.Net.IpAddresses.ParseIpAndInspect",
+        handle_parse_ip_and_inspect,
+    );
+    reg.register(
+        "System.Net.IpAddresses.ParseSocketAddr",
+        handle_parse_socket_addr,
+    );
+    reg.register(
+        "System.Net.IpAddresses.MutatorsAndV6",
+        handle_ip_mutators_and_v6,
+    );
+    reg.register(
+        "System.Net.ToSocketAddrs.InspectTargets",
+        handle_to_socket_addrs_inspect,
+    );
 }
 
 fn handle_dns_get_host_addresses(reader: &mut PayloadReader<'_>) -> RpcOutcome {

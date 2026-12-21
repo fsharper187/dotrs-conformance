@@ -116,9 +116,7 @@ fn handle_sse_parser_parse_events(reader: &mut PayloadReader<'_>) -> RpcOutcome 
             w.write_str(ev.data());
             if include_meta {
                 let ev_id = ev.last_event_id().map(ToString::to_string);
-                let retry_ms = ev
-                    .retry()
-                    .and_then(|d| i64::try_from(d.as_millis()).ok());
+                let retry_ms = ev.retry().and_then(|d| i64::try_from(d.as_millis()).ok());
                 w.write_option(ev_id.as_ref(), |pw, s| pw.write_str(s));
                 w.write_option(retry_ms.as_ref(), |pw, v| pw.write_i64(*v));
             }
@@ -248,13 +246,19 @@ fn handle_sse_dotrs_limits(reader: &mut PayloadReader<'_>) -> RpcOutcome {
             let mut p1 = SseParser::with_options(opts_line);
             let line_ok = p1.push_bytes(b"data: 1234567890\n\n").is_ok()
                 && p1.finish().is_ok()
-                && p1.pop_event().map(|e| e.data() == "1234567890").unwrap_or(false);
+                && p1
+                    .pop_event()
+                    .map(|e| e.data() == "1234567890")
+                    .unwrap_or(false);
 
             let opts_data = SseOptions::new().with_max_event_data_bytes(10);
             let mut p2 = SseParser::with_options(opts_data);
             let data_ok = p2.push_bytes(b"data: 12345\ndata: 6789\n\n").is_ok()
                 && p2.finish().is_ok()
-                && p2.pop_event().map(|e| e.data() == "12345\n6789").unwrap_or(false);
+                && p2
+                    .pop_event()
+                    .map(|e| e.data() == "12345\n6789")
+                    .unwrap_or(false);
 
             RpcOutcome::ok_with(|w| w.write_bool(line_ok && data_ok))
         }

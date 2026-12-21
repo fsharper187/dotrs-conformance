@@ -15,7 +15,10 @@ fn expect_ok<'a>(env: &str, res: &'a Result<RpcOutcome, String>) -> Result<&'a R
         Ok(o) if o.status == RpcStatus::Ok => Ok(o),
         Ok(o) => {
             let detail = String::from_utf8_lossy(&o.payload);
-            Err(format!("[{env}] Ok を期待しましたが {:?} でした: {detail}", o.status))
+            Err(format!(
+                "[{env}] Ok を期待しましたが {:?} でした: {detail}",
+                o.status
+            ))
         }
         Err(e) => Err(format!("[{env}] 通信エラー: {e}")),
     }
@@ -26,19 +29,29 @@ fn ensure_dotrs_3env_same(resp: &FourEnvResponses) -> Result<&RpcOutcome, String
     let g = expect_ok("dotrs-glibc", &resp.glibc)?;
     let m = expect_ok("dotrs-musl", &resp.musl)?;
     if w.payload != g.payload {
-        return Err(String::from("[dotrs-glibc] dotrs-win とペイロードが不一致です"));
+        return Err(String::from(
+            "[dotrs-glibc] dotrs-win とペイロードが不一致です",
+        ));
     }
     if w.payload != m.payload {
-        return Err(String::from("[dotrs-musl] dotrs-win とペイロードが不一致です"));
+        return Err(String::from(
+            "[dotrs-musl] dotrs-win とペイロードが不一致です",
+        ));
     }
     Ok(w)
 }
 
-fn verify_n_true_flags(resp: &FourEnvResponses, expected_count: usize, label: &str) -> Result<(), String> {
+fn verify_n_true_flags(
+    resp: &FourEnvResponses,
+    expected_count: usize,
+    label: &str,
+) -> Result<(), String> {
     let out = ensure_dotrs_3env_same(resp)?;
     let mut r = PayloadReader::new(&out.payload);
     for idx in 0..expected_count {
-        let flag = r.read_bool().map_err(|e| format!("[{label}] idx={idx}: {e}"))?;
+        let flag = r
+            .read_bool()
+            .map_err(|e| format!("[{label}] idx={idx}: {e}"))?;
         if !flag {
             return Err(format!("[{label}] idx={idx} の検証フラグが false でした"));
         }
@@ -112,11 +125,16 @@ pub(super) fn verify_stopwatch_constants_and_init(resp: &FourEnvResponses) -> Re
     Ok(())
 }
 
-pub(super) fn verify_stopwatch_start_new_and_measure(resp: &FourEnvResponses) -> Result<(), String> {
+pub(super) fn verify_stopwatch_start_new_and_measure(
+    resp: &FourEnvResponses,
+) -> Result<(), String> {
     let orig = expect_ok("csharp", get_orig(resp)?)?;
     check_measure_payload("csharp", &orig.payload)?;
     check_measure_payload("dotrs-win", &expect_ok("dotrs-win", &resp.win)?.payload)?;
-    check_measure_payload("dotrs-glibc", &expect_ok("dotrs-glibc", &resp.glibc)?.payload)?;
+    check_measure_payload(
+        "dotrs-glibc",
+        &expect_ok("dotrs-glibc", &resp.glibc)?.payload,
+    )?;
     check_measure_payload("dotrs-musl", &expect_ok("dotrs-musl", &resp.musl)?.payload)?;
     Ok(())
 }
@@ -155,7 +173,9 @@ fn check_measure_payload(env: &str, bytes: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
-pub(super) fn verify_stopwatch_timestamp_and_elapsed(resp: &FourEnvResponses) -> Result<(), String> {
+pub(super) fn verify_stopwatch_timestamp_and_elapsed(
+    resp: &FourEnvResponses,
+) -> Result<(), String> {
     let orig = expect_ok("csharp", get_orig(resp)?)?;
     {
         let mut r = PayloadReader::new(&orig.payload);
@@ -258,7 +278,9 @@ pub(super) fn verify_process_output_os_newline(resp: &FourEnvResponses) -> Resul
         return Err(String::from("[dotrs-win] csharp と生改行出力が不一致です"));
     }
     if glibc.payload != musl.payload {
-        return Err(String::from("[dotrs-musl] dotrs-glibc と生改行出力が不一致です"));
+        return Err(String::from(
+            "[dotrs-musl] dotrs-glibc と生改行出力が不一致です",
+        ));
     }
 
     check_output_tuple("dotrs-win", &win.payload, "raw_out\r\n", "raw_err\r\n")?;
@@ -323,10 +345,14 @@ pub(super) fn verify_piped_empty_input_os_specific(resp: &FourEnvResponses) -> R
     let musl = expect_ok("dotrs-musl", &resp.musl)?;
 
     if orig.payload != win.payload {
-        return Err(String::from("[dotrs-win] csharp と空入力パイプ応答が不一致です"));
+        return Err(String::from(
+            "[dotrs-win] csharp と空入力パイプ応答が不一致です",
+        ));
     }
     if glibc.payload != musl.payload {
-        return Err(String::from("[dotrs-musl] dotrs-glibc と空入力パイプ応答が不一致です"));
+        return Err(String::from(
+            "[dotrs-musl] dotrs-glibc と空入力パイプ応答が不一致です",
+        ));
     }
 
     // Windows find /v "" は空入力（0行マッチ）時に終了コード 1 (success=false) を返す
@@ -373,9 +399,13 @@ pub(super) fn verify_resource_usage_and_pid_check(resp: &FourEnvResponses) -> Re
     let dotrs = ensure_dotrs_3env_same(resp)?;
     let mut rd = PayloadReader::new(&dotrs.payload);
     for idx in 0..5 {
-        let flag = rd.read_bool().map_err(|e| format!("[dotrs] idx={idx}: {e}"))?;
+        let flag = rd
+            .read_bool()
+            .map_err(|e| format!("[dotrs] idx={idx}: {e}"))?;
         if !flag {
-            return Err(format!("[dotrs] ResourceUsage/PID0 idx={idx} が false です"));
+            return Err(format!(
+                "[dotrs] ResourceUsage/PID0 idx={idx} が false です"
+            ));
         }
     }
     rd.ensure_exhausted()?;
