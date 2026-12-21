@@ -218,14 +218,13 @@ fn register_inspect(reg: &mut SuiteRegistry, big_pos: &str, big_neg: &str) {
             );
         }
     }
-    // 負数に対する GetByteCount(isUnsigned=true): .NET 11 は OverflowException、dotrs は mag_bit_length.div_ceil(8)
+    // 負数に対する GetByteCount(isUnsigned=true): .NET 11 / dotrs ともに Overflow エラー
     for &(tag, s) in &[("neg1", "-1"), ("neg129", "-129")] {
-        reg.add_exact_ulp(
+        reg.add(
             NS,
             "System.Numerics.BigInteger.GetByteCount",
             format!("byte_count_unsigned_{tag}"),
-            UlpCategory::NumericsBigInteger,
-            PayloadLayout::RawExact,
+            CompareMode::Error,
             format!("GetByteCount({tag}, isUnsigned=true)"),
             |w| {
                 w.write_str(s);

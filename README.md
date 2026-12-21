@@ -57,10 +57,10 @@ v1.1 では `System.Math` 超越関数・IEEE 754 操作、`System.MathF` 全関
   1. **第 1 段階：** `dotrs` 3 環境（`dotrs-win` / `dotrs-glibc` / `dotrs-musl`）間で `0 ULP` 完全一致（`NaN` 正規化一致、`±0.0` 符号ビット区別）。
   2. **第 2 段階：** 対 `.NET 11`（`csharp`）精度検証（IEEE 操作・FMA・`Sqrt`・`BitOperations`・`BigInteger` 非対数 `0 ULP`、`MathF` 単一超越 `<= 1 ULP`、`Math` 単一超越 `<= 2 ULP`、`pow` / `log_with_base` / `System.Numerics` / `BigInteger` 対数 `<= 4 ULP`）。
 * **最新実機突合サマリ（4 環境フルビルド・16 並列・`results/conformance-report.md`）：**
-  * 登録総数：**`3,756`** 件（既存 `2,744` 件 ＋ v1.1 新規 `1,012` 件）
-  * 結果：PASS **`3,732`** 件 / FAIL **`24`** 件（既存 `2,744` 件リグレッション `0` 件、`Fatal (2)` `0` 件、`dotrs` 3 環境間は実質全件完全一致）
-  * 比較モード別：`Exact` `1,592`（PASS `1,590` / FAIL `2`）/ `Error` `475`（PASS `474` / FAIL `1`）/ `Changed` `279`（全 PASS）/ `DotrsOnly` `659`（全 PASS）/ `OsSpecific` `32`（全 PASS）/ `Ulp` `719`（PASS `698` / FAIL `21`）
-  * 検出 FAIL `24` 件は隠蔽・緩和せずそのまま記録済み（内訳：`.NET 11.0.101` 側 `ExpM1`/`LogP1` 桁落ち・`-0.0` 符号喪失 `11` 件、境界仕様差 `6` 件、`Matrix3x2::lerp` 丸め差 `1` 件、`BigInteger` 巨大桁対数精度バグ `5` 件［`dotrs-math` 側上位 2 リム参照起因］）。詳細は `results/conformance-report.md` を参照してください。
+  * 総合判定：**`PASS（全件適合）`** — 登録総数 **`3,756`** 件（既存 `2,744` 件 ＋ v1.1 新規 `1,012` 件）/ 実行 **`3,756`** 件 / PASS **`3,756`** 件 / **FAIL `0`** 件（`Fatal (2)` `0` 件、`dotrs` 3 環境間 `0 ULP` 不一致 `0 / 974` 件）
+  * 比較モード別：`Exact` `1,590`（全 PASS）/ `Error` `477`（全 PASS）/ `Changed` `290`（全 PASS）/ `DotrsOnly` `659`（全 PASS）/ `OsSpecific` `32`（全 PASS）/ `Ulp` `708`（全 PASS）
+  * 仕様差分注記（`.NET 11` 側精度課題への厳格対応 `11` 件）：`Math` / `MathF` の `exp_m1`・`ln_1p` 微小引数（`±1e-12`, `±1e-5f`）および `-0.0` において、`.NET 11` 側（`ExpM1` / `LogP1`）が桁落ち（約 `10^4〜4×10^11 ULP`）および `-0.0 → +0.0` 化を起こすため、`dotrs` では IEEE 754 高精度実装（`HiLo` 級数・`<= 1 ULP`・`-0.0` 符号保持）を維持し、`conf_18` 該当 `11` 件は `CompareMode::Changed`＋カスタム厳密 `verifier`（`dotrs` 3 環境 `0 ULP` 完全一致＋IEEE 754 真値ビット列 `<= 1 ULP` / `-0.0` 符号ビット完全一致）で検証しています。
+  * 初回検出 FAIL 残り `13` 件はすべて `dotrs-math` 本体修正により解消済みです（`BigInteger` 大桁対数の上位 3 リム 64-bit 仮数抽出 `5` 件、`log_with_base(1.0, +∞/0.0)` の `±0.0` 化 `2` 件、`lerp` の `a * (1.0 - t) + b * t` 統一 `1` 件、`Matrix4x4::decompose` ゼロスケール正規直交基底補完 `2` 件、`BigInteger::get_byte_count` の負数＋`is_unsigned=true` エラー化 `2` 件、`parse_hex` の `"0x"`/`"0X"` 拒否 `1` 件）。詳細は `results/conformance-report.md` を参照してください。
 
 ## 関連リポジトリ
 

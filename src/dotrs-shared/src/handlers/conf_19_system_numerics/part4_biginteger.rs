@@ -113,13 +113,17 @@ fn handle_inspect(r: &mut PayloadReader<'_>) -> RpcOutcome {
         Ok(v) => v,
         Err(e) => return RpcOutcome::expected_error(e.message()),
     };
+    let byte_count = match bi.get_byte_count(false) {
+        Ok(c) => c as u64,
+        Err(e) => return RpcOutcome::expected_error(e.message()),
+    };
     RpcOutcome::ok_with(|w| {
         w.write_i32(bi.sign());
         w.write_bool(bi.is_zero());
         w.write_bool(bi.is_one());
         w.write_bool(bi.is_even());
         w.write_bool(bi.is_power_of_two());
-        w.write_u64(bi.get_byte_count(false) as u64);
+        w.write_u64(byte_count);
         w.write_u64(bi.get_bit_length() as u64);
     })
 }
@@ -140,7 +144,10 @@ fn handle_get_byte_count(r: &mut PayloadReader<'_>) -> RpcOutcome {
         Ok(v) => v,
         Err(e) => return RpcOutcome::expected_error(e.message()),
     };
-    RpcOutcome::ok_with(|w| w.write_u64(bi.get_byte_count(is_unsigned) as u64))
+    match bi.get_byte_count(is_unsigned) {
+        Ok(c) => RpcOutcome::ok_with(|w| w.write_u64(c as u64)),
+        Err(e) => RpcOutcome::expected_error(e.message()),
+    }
 }
 
 fn handle_bytes(r: &mut PayloadReader<'_>) -> RpcOutcome {

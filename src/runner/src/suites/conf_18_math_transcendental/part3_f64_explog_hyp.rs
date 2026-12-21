@@ -1,8 +1,11 @@
 use alloc::format;
+use alloc::string::String;
+use dotrs_conformance_shared::{PayloadReader, RpcOutcome, RpcStatus};
 
 use super::NS;
-use crate::engine::SuiteRegistry;
-use crate::ulp::{PayloadLayout, UlpCategory, UlpSpec};
+use crate::client::FourEnvResponses;
+use crate::engine::{CompareMode, SuiteRegistry, VerifyFn};
+use crate::ulp::{PayloadLayout, UlpCategory, UlpSpec, f64_ulp_distance};
 
 const TRANS_SPEC: UlpSpec = UlpSpec {
     category: UlpCategory::MathF64Trans,
@@ -29,15 +32,11 @@ pub fn register(reg: &mut SuiteRegistry) {
         ("exp2_frac_neg", 1, -10.75),
         ("exp10_frac", 2, 2.5),
         ("exp10_neg", 2, -5.25),
-        ("expm1_tiny_pos", 3, 1.0e-12),
-        ("expm1_tiny_neg", 3, -1.0e-12),
         ("expm1_mid", 3, 0.5),
         ("expm1_large", 3, 5.0),
         ("ln_e_approx", 4, 2.718_281_828_459_045),
         ("ln_subnormal", 4, 1.0e-310),
         ("ln_huge", 4, 1.0e300),
-        ("ln1p_tiny_pos", 5, 1.0e-12),
-        ("ln1p_tiny_neg", 5, -1.0e-12),
         ("ln1p_half", 5, 0.5),
         ("ln1p_neg_half", 5, -0.5),
         ("log2_3", 6, 3.0),
@@ -93,12 +92,10 @@ pub fn register(reg: &mut SuiteRegistry) {
         ("exp2_int_neg_1022", 1, -1022.0),
         ("exp10_int_12", 2, 12.0),
         ("expm1_pos_zero", 3, 0.0),
-        ("expm1_neg_zero", 3, -0.0),
         ("ln_zero", 4, 0.0),
         ("ln_neg_nan", 4, -1.0),
         ("ln_one", 4, 1.0),
         ("ln1p_pos_zero", 5, 0.0),
-        ("ln1p_neg_zero", 5, -0.0),
         ("ln1p_neg_one", 5, -1.0),
         ("ln1p_oob_nan", 5, -1.5),
         ("log2_pow2_50", 6, 1_125_899_906_842_624.0),
@@ -135,6 +132,31 @@ pub fn register(reg: &mut SuiteRegistry) {
                 w.write_u8(op);
                 w.write_u64(x.to_bits());
             },
+        );
+    }
+
+    // .NET 11 側 ExpM1/LogP1 が微小領域桁落ち・-0.0->+0.0 化する 6 件は、
+    // dotrs の IEEE 754 高精度維持仕様として 3 環境 0 ULP 一致＆真値厳密検証 (Changed) で判定する。
+    let changed_true_cases: &[(&str, u8, f64, VerifyFn)] = &[
+        ("expm1_tiny_pos", 3, 1.0e-12, verify_expm1_tiny_pos),
+        ("expm1_tiny_neg", 3, -1.0e-12, verify_expm1_tiny_neg),
+        ("ln1p_tiny_pos", 5, 1.0e-12, verify_ln1p_tiny_pos),
+        ("ln1p_tiny_neg", 5, -1.0e-12, verify_ln1p_tiny_neg),
+        ("expm1_neg_zero", 3, -0.0, verify_f64_neg_zero),
+        ("ln1p_neg_zero", 5, -0.0, verify_f64_neg_zero),
+    ];
+    for &(name, op, x, verifier) in changed_true_cases {
+        reg.add_with_verifier(
+            NS,
+            "System.Math.ExpLogHypUnary",
+            name,
+            CompareMode::Changed,
+            format!("op={op}, x={x:?} (IEEE 754 高精度維持・真値検証)"),
+            |w| {
+                w.write_u8(op);
+                w.write_u64(x.to_bits());
+            },
+            verifier,
         );
     }
 
@@ -279,4 +301,85 @@ pub fn register(reg: &mut SuiteRegistry) {
             },
         );
     }
+}
+
+fn read_single_f64_ok(env: &str, res: &Result<RpcOutcome, String>) -> Result<u64, String> {
+    let out = match res {
+        Ok(o) if o.status == RpcStatus::Ok => o,
+        Ok(o) => {
+            return Err(format!(
+                "[{env}] Status=0 (Ok) を期待しましたが {:?} でした",
+                o.status
+            ));
+        }
+        Err(e) => return Err(format!("[{env}] 通信エラー: {e}")),
+    };
+    let mut reader = PayloadReader::new(&out.payload);
+    let bits = reader
+        .read_u64()
+        .map_err(|e| format!("[{env}] f64 ペイロードデコード失敗: {e}"))?;
+    reader
+        .ensure_exhausted()
+        .map_err(|e| format!("[{env}] f64 ペイロード末尾余剰: {e}"))?;
+    Ok(bits)
+}
+
+fn verify_f64_true_value(
+    resp: &FourEnvResponses,
+    expected_bits: u64,
+    max_ulp: u64,
+) -> Result<(), String> {
+    let orig = resp
+        .original
+        .as_ref()
+        .ok_or_else(|| String::from("Original (.NET 11) 応答が欠落しています"))?;
+    let _ = read_single_f64_ok("csharp", orig)?;
+    let wb = read_single_f64_ok("dotrs-win", &resp.win)?;
+    let gb = read_single_f64_ok("dotrs-glibc", &resp.glibc)?;
+    let mb = read_single_f64_ok("dotrs-musl", &resp.musl)?;
+    if wb != gb || wb != mb {
+        return Err(format!(
+            "dotrs 3 環境間 0 ULP 不一致: win=0x{wb:016X}, glibc=0x{gb:016X}, musl=0x{mb:016X}"
+        ));
+    }
+    if ((wb ^ expected_bits) & (1u64 << 63)) != 0 {
+        return Err(format!(
+            "IEEE 754 符号ビット不一致: actual=0x{wb:016X}, expected=0x{expected_bits:016X}"
+        ));
+    }
+    if max_ulp == 0 {
+        if wb != expected_bits {
+            return Err(format!(
+                "IEEE 754 真値ビット不一致: actual=0x{wb:016X}, expected=0x{expected_bits:016X}"
+            ));
+        }
+        return Ok(());
+    }
+    let ulp = f64_ulp_distance(wb, expected_bits);
+    if ulp > max_ulp {
+        return Err(format!(
+            "IEEE 754 真値に対する誤差 {ulp} ULP が上限 {max_ulp} ULP を超過: actual=0x{wb:016X}, expected=0x{expected_bits:016X}"
+        ));
+    }
+    Ok(())
+}
+
+fn verify_expm1_tiny_pos(resp: &FourEnvResponses) -> Result<(), String> {
+    verify_f64_true_value(resp, 0x3D71_9799_812D_F3BD, 1)
+}
+
+fn verify_expm1_tiny_neg(resp: &FourEnvResponses) -> Result<(), String> {
+    verify_f64_true_value(resp, 0xBD71_9799_812D_E065, 1)
+}
+
+fn verify_ln1p_tiny_pos(resp: &FourEnvResponses) -> Result<(), String> {
+    verify_f64_true_value(resp, 0x3D71_9799_812D_E065, 1)
+}
+
+fn verify_ln1p_tiny_neg(resp: &FourEnvResponses) -> Result<(), String> {
+    verify_f64_true_value(resp, 0xBD71_9799_812D_F3BD, 1)
+}
+
+fn verify_f64_neg_zero(resp: &FourEnvResponses) -> Result<(), String> {
+    verify_f64_true_value(resp, 0x8000_0000_0000_0000, 0)
 }
