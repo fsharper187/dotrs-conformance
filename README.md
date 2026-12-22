@@ -49,26 +49,27 @@ cargo conformance
 | `--skip-build` | オフ | 4 サーバーの事前ビルドを省略し、既存バイナリで即時実行します |
 | `--help`, `-h` | — | コマンドラインヘルプを表示します |
 
-## v1.2 適合テスト拡充・最新検証結果
+## v1.3 適合テスト拡充・最新検証結果
 
-v1.2 では、従来の v1.0（`2,744` 件）および v1.1 数学・Numerics 2 段階 ULP 突合スイート（`conf_18_math_transcendental`, `conf_19_system_numerics`：`1,012` 件）に加え、**`dotrs-xml-conformance`（全 `348` 件）および `dotrs-compression-conformance`（全 `547` 件：初期 `534` 件＋`Suite06.Http` 0B/1B 安全弁 `13` 件）**を **`conf_20`〜`conf_24`（全 25 スイート）**として統合しています。
+v1.3（Session 1）では、従来の v1.2 まで（全 25 スイート・`4,651` 件：v1.0 `2,744` 件 ＋ v1.1 数学・Numerics `1,012` 件 ＋ v1.2 XML `348` 件 ＋ Compression `547` 件）に加え、**暗号プリミティブ拡張スイート `conf_25_crypto_ext`（`214` 件）**を第 26 スイートとして追加しています。
 
-* **新規統合スイート（`conf_20`〜`conf_24`・計 `895` 件）：**
-  * **`conf_20_xml_core`（`173` 件 / `System.Xml`）：** Harness（`45`）、`XmlReader`（`53`）、`Namespaces`（`34`）、`XmlWriterInterop` 双方向（`41`）
-  * **`conf_21_xml_xdoc_encoding_security`（`175` 件 / `System.Xml`）：** `XDocument` / XPath（`46`）、`XmlConvert` ＆ 10 文字コード双方向往復（`71`）、DTD / XXE / Billion Laughs / 不正 XML 遮断（`58`）
-  * **`conf_22_compression_streams_http`（`448` 件 / `System.IO.Compression`）：** `_Meta`（`221`）、Deflate / ZLib 双方向 ＆ 厳格終端検出（`179`）、GZip 双方向 ＆ 厳格終端検出（`15`）、HTTP `ContentDecoder` ＆ 0B/1B 途中切断安全弁（`33`）
-  * **`conf_23_compression_zstd_dict`（`48` 件 / `System.IO.Compression`）：** Zstandard Lv 1〜22 全 8 戦略・Skippable 混在・FastCover 辞書学習 `ZstdDictionary` 3 段クロス検証
-  * **`conf_24_compression_archives_security`（`51` 件 / `System.IO.Compression`, `System.Formats.Tar`）：** ZIP / ZIP64 / Method 93 / `LegacyJapaneseDual` / 5 段階文字化け復元 / NFD 3 モード（`25`）、TAR USTAR / PAX / GNU・`.tar.gz` / `.tar.zst`・`ArchiveQuota` / Zip Slip 防御（`26`）
+* **新規追加スイート（`conf_25_crypto_ext`・計 `214` 件 / `System.Security.Cryptography`）：**
+  * **SHA-3 / SHAKE / HMAC-SHA3（`93` 件：`OsSpecific` `1` / `Exact` `87` / `Error` `5`）：** ホスト `.NET 11` `IsSupported` 動的判定プローブ（実測全 8 種 `True`）、NIST FIPS 202 公式ベクタ、rate 境界（`71/72/73`, `103/104/105`, `135/136/137`, `167/168/169` B）、分割吸収＋多段 `squeeze`、`squeeze` 後追加入力拒否、HMAC-SHA3 rate 長鍵境界＆改ざん検証拒否
+  * **AES-CBC（`69` 件：`Exact` `51` / `Error` `18`）：** NIST SP 800-38A Appendix F.2（128/192/256-bit）、全 3 鍵長 × PKCS#7 境界（`0, 1, 15, 16, 17, 31, 32, 257` B）＆双方向クロス突合、NoPadding（`0, 16, 32, 64` B 暗号化＋`0` B 復号）、不正鍵長・IV 長・非 16B 境界・破損 PKCS#7 パディング 6 種拒否
+  * **`.NET 11` 標準外暗号（`52` 件：`Changed` `52`）：** `Keccak256`（Ethereum 公式 `9` 件）、`Blake2b`（RFC 7693・可変長・Keyed MAC `23` 件）、`Argon2id`（RFC 9106 §5.3・PHC 往復・`Argon2Quota` 遮断・非正規 Base64/`=` 拒否 `20` 件）を `dotrs` 3 環境完全一致＋公式 KAT 厳格検証で突合
+* **既存 v1.2 統合スイート（`conf_20`〜`conf_24`・計 `895` 件）：**
+  * `conf_20_xml_core`（`173` 件）/ `conf_21_xml_xdoc_encoding_security`（`175` 件）/ `conf_22_compression_streams_http`（`448` 件）/ `conf_23_compression_zstd_dict`（`48` 件）/ `conf_24_compression_archives_security`（`51` 件）
 * **検証基準（v1.1 数学・Numerics 2 段階 ULP）：**
   1. **第 1 段階：** `dotrs` 3 環境（`dotrs-win` / `dotrs-glibc` / `dotrs-musl`）間で `0 ULP` 完全一致（`NaN` 正規化一致、`±0.0` 符号ビット区別）。
   2. **第 2 段階：** 対 `.NET 11`（`csharp`）精度検証（IEEE 操作・FMA・`Sqrt`・`BitOperations`・`BigInteger` 非対数 `0 ULP`、`MathF` 単一超越 `<= 1 ULP`、`Math` 単一超越 `<= 2 ULP`、`pow` / `log_with_base` / `System.Numerics` / `BigInteger` 対数 `<= 4 ULP`）。
 * **最新実機突合サマリ（4 環境フルビルド・16 並列・`results/conformance-report.md`）：**
-  * 総合判定：**`PASS（全件適合）`** — 登録総数 **`4,651`** 件（v1.1 まで `3,756` 件 ＋ XML `348` 件 ＋ Compression `547` 件）/ 実行 **`4,651`** 件 / PASS **`4,651`** 件 / **FAIL `0`** 件（`dotrs` 3 環境間 `0 ULP` 不一致 `0 / 974` 件、実行所要 **`11.154 s`**）
-  * 比較モード別：`Exact` `2,301`（全 PASS）/ `Error` `606`（全 PASS）/ `Changed` `323`（全 PASS）/ `DotrsOnly` `679`（全 PASS）/ `OsSpecific` `34`（全 PASS）/ `Ulp` `708`（全 PASS）
-  * 仕様差分注記（`Changed` 計 `323` 件）：
+  * 総合判定：**`PASS（全件適合）`** — 登録総数 **`4,865`** 件（v1.2 まで `4,651` 件 ＋ `conf_25` `214` 件）/ 実行 **`4,865`** 件 / PASS **`4,865`** 件 / **FAIL `0`** 件（`dotrs` 3 環境間 `0 ULP` 不一致 `0 / 974` 件、合計ビルド **`82.273 s`**、実行所要 **`11.125 s`**）
+  * 比較モード別：`Exact` `2,439`（全 PASS）/ `Error` `629`（全 PASS）/ `Changed` `375`（全 PASS）/ `DotrsOnly` `679`（全 PASS）/ `OsSpecific` `35`（全 PASS）/ `Ulp` `708`（全 PASS）
+  * 仕様差分注記（`Changed` 計 `375` 件）：
     * 既存 v1.0 / v1.1（`290` 件）：`.NET 11` 側 `ExpM1` / `LogP1` 微小引数桁落ち・`-0.0 → +0.0` 化に対する IEEE 754 高精度維持 `11` 件等。
     * XML 厳格準拠・ゼロトラスト防御（`14` 件）：XXE 外部実体・パラメータ実体拒否 `5` 件、要素接頭辞 `xmlns` 拒否 `1` 件、`XmlWriter` 不正トークン拒否 `6` 件、XSD `double` 正規字句厳格化 `2` 件。
     * Compression RFC 厳格拒否・互換強化・防御（`19` 件）：Deflate/ZLib/GZip 厳格終端・ゴミ検出 `4` 件、HTTP 1B 途中切断厳格検出 `4` 件、Zstandard `WindowLimitExceeded` `1` 件、非 UTF-8 ZIP ファイル名自動復元・`0x7075` フォールバック `5` 件、ZIP/TAR Zip Slip・予約名遮断 `5` 件。
+    * Crypto Ext `.NET 11` 標準外アルゴリズム（`52` 件）：`Keccak256`（`9` 件）、`Blake2b`（`23` 件）、`Argon2id`（`20` 件）に対する 3 環境完全一致＋公式 KAT 厳格突合。
   * 詳細は `results/conformance-report.md` を参照してください。
 
 ## 関連リポジトリ
