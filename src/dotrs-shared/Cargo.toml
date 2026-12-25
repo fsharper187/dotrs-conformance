@@ -18,6 +18,7 @@ server = [
     "dotrs/encoding",
     "dotrs/regex",
     "dotrs/crypto",
+    "dotrs/rsa",
     "dotrs/numerics",
     "dotrs/toml",
     "dotrs/yaml",

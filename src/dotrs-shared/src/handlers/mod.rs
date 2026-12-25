@@ -25,6 +25,7 @@ pub mod conf_22_compression_streams_http;
 pub mod conf_23_compression_zstd_dict;
 pub mod conf_24_compression_archives_security;
 pub mod conf_25_crypto_ext;
+pub mod conf_26_rsa;
 pub mod meta;
 
 /// 全ハンドラモジュールをレジストリへ登録します。
@@ -55,4 +56,5 @@ pub fn register_all(reg: &mut HandlerRegistry) {
     conf_23_compression_zstd_dict::register(reg);
     conf_24_compression_archives_security::register(reg);
     conf_25_crypto_ext::register(reg);
+    conf_26_rsa::register(reg);
 }
